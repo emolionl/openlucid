@@ -94,6 +94,11 @@ class HeartCard extends StatelessWidget {
                       if (live.beats > 0) '${live.cleanBeats} of ${live.beats} beats clean in the last minute.',
                       if (live.rmssd == null && live.cleanBeats < 10) 'HRV appears after about 10 clean beats.',
                       if (heart.source!.battery != null) 'Battery ${heart.source!.battery}%.',
+                      if (heart.heartRate == null)
+                        heart.source!.notifications == 0
+                            ? 'Nothing from the strap yet. It only sends while it feels a heartbeat: wear it snug, with wet electrodes.'
+                            : '${heart.source!.notifications} messages from the strap, last: ${heart.source!.lastNotification}.',
+                      if (heart.heartRate == 0) "The strap reports 0: it doesn't feel a heartbeat yet. Wet the electrodes and tighten it.",
                     ].join(' '),
                     style: text.bodySmall,
                   ),

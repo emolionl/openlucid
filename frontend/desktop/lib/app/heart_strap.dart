@@ -41,6 +41,9 @@ class HeartStrap extends ChangeNotifier {
   StreamSubscription<BleDevice>? _scan;
   StreamSubscription<HeartSample>? _stream;
   StreamSubscription<bool>? _connection;
+  // Redraws the card every couple of seconds while connected, so "nothing from the strap yet" and
+  // the message counter stay current even when no heartbeat arrives.
+  Timer? _ticker;
 
   /// Every notification from the strap while connected (the night recorder listens here).
   Stream<HeartSample> get samples => _samples.stream;
@@ -100,6 +103,27 @@ class HeartStrap extends ChangeNotifier {
   Future<void> connectStrap(BleDevice device) =>
       _connect(PolarH10Source(device.deviceId, deviceName: device.name ?? 'Polar H10'));
 
+  /// Debugging: verbose Bluetooth log, then connect the first strap found.
+  Future<void> debugAutoConnect() async {
+    await UniversalBle.setLogLevel(BleLogLevel.verbose);
+    choice = HeartChoice.polar;
+    debugPrint('[Heart] debug: scanning for a strap');
+    final completer = Completer<BleDevice>();
+    final scan = PolarH10Source.scan().listen((d) {
+      debugPrint('[Heart] debug: found ${d.name} ${d.deviceId} services=${d.services}');
+      if (!completer.isCompleted) completer.complete(d);
+    });
+    try {
+      final device = await completer.future.timeout(const Duration(seconds: 20));
+      await scan.cancel();
+      await connectStrap(device);
+      debugPrint('[Heart] debug: $status');
+    } catch (e) {
+      await scan.cancel();
+      debugPrint('[Heart] debug: no strap: $e');
+    }
+  }
+
   /// For tests: use any source.
   @visibleForTesting
   Future<void> connectSource(HeartSource source) => _connect(source);
@@ -120,6 +144,8 @@ class HeartStrap extends ChangeNotifier {
       _connection = newSource.connection.listen(_onConnection);
       status = 'Connected to ${newSource.name}${newSource.battery != null ? ' · battery ${newSource.battery}%' : ''}.';
       _events.add(HeartLinkEvent.connected);
+      _ticker?.cancel();
+      _ticker = Timer.periodic(const Duration(seconds: 2), (_) => notifyListeners());
     } catch (error) {
       await _stream?.cancel();
       _stream = null;
@@ -177,6 +203,8 @@ class HeartStrap extends ChangeNotifier {
     notifyListeners();
     unawaited(_connection?.cancel());
     _connection = null;
+    _ticker?.cancel();
+    _ticker = null;
     source = null;
     connectionLost = false;
     try {
@@ -197,6 +225,7 @@ class HeartStrap extends ChangeNotifier {
 
   @override
   void dispose() {
+    _ticker?.cancel();
     _scan?.cancel();
     _connection?.cancel();
     _stream?.cancel();

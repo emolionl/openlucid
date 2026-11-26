@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import 'app/account.dart';
@@ -11,7 +13,11 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final settings = await Settings.load();
   final account = Account(settings);
-  final headband = Headband(settings, heart: HeartStrap())..onNightSaved = account.nightSaved;
+  final heart = HeartStrap();
+  final headband = Headband(settings, heart: heart)..onNightSaved = account.nightSaved;
+  // flutter run --dart-define=HEART_DEBUG=true: full Bluetooth log, and the first strap found is
+  // connected without clicking, so a connection problem can be followed in the terminal.
+  if (const bool.fromEnvironment('HEART_DEBUG')) unawaited(heart.debugAutoConnect());
   runApp(OpenLucidApp(settings: settings, headband: headband, account: account));
 }
 

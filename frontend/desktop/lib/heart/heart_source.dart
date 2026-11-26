@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math';
 
+import 'package:flutter/foundation.dart';
 import 'package:universal_ble/universal_ble.dart';
 
 import 'heart_protocol.dart';
@@ -20,6 +21,11 @@ abstract class HeartSource {
 
   /// Battery level in percent, if the strap reported it.
   int? get battery;
+
+  /// How many notifications arrived since [start], and the last one in hex: for finding out why a
+  /// connected strap shows no heartbeats.
+  int get notifications;
+  String? get lastNotification;
 
   Future<void> start();
 
@@ -44,8 +50,15 @@ class PolarH10Source implements HeartSource {
   @override
   int? battery;
 
+  @override
+  int notifications = 0;
+
+  @override
+  String? lastNotification;
+
   final _samples = StreamController<HeartSample>.broadcast();
   StreamSubscription<List<int>>? _notifications;
+  Timer? _watchdog;
 
   @override
   Stream<HeartSample> get samples => _samples.stream;
@@ -99,11 +112,31 @@ class PolarH10Source implements HeartSource {
     }
     await UniversalBle.discoverServices(deviceId);
     await _notifications?.cancel();
+    notifications = 0;
     _notifications = UniversalBle.characteristicValueStream(deviceId, heartRateMeasurement).listen((bytes) {
+      notifications++;
+      lastNotification = bytes.map((b) => b.toRadixString(16).padLeft(2, '0')).join(' ');
+      if (notifications <= 5 || notifications % 60 == 0) debugPrint('[Heart] notification $notifications: $lastNotification');
       final sample = decodeHeartRateMeasurement(bytes);
       if (sample != null) _samples.add(sample);
     });
     await UniversalBle.subscribeNotifications(deviceId, heartRateService, heartRateMeasurement);
+    debugPrint('[Heart] subscribed to heart rate on $name');
+    // Windows sometimes accepts the subscription but never delivers a value. Subscribe once more
+    // if nothing arrived after a few seconds (a strap on skin sends about once a second).
+    _watchdog?.cancel();
+    _watchdog = Timer(const Duration(seconds: 8), () async {
+      if (notifications > 0) return;
+      debugPrint('[Heart] nothing after 8 s: subscribing again');
+      try {
+        await UniversalBle.unsubscribe(deviceId, heartRateService, heartRateMeasurement);
+      } catch (_) {}
+      try {
+        await UniversalBle.subscribeNotifications(deviceId, heartRateService, heartRateMeasurement);
+      } catch (e) {
+        debugPrint('[Heart] subscribing again failed: $e');
+      }
+    });
     try {
       final level = await UniversalBle.read(deviceId, batteryService, batteryLevel);
       if (level.isNotEmpty) battery = level.first;
@@ -117,6 +150,7 @@ class PolarH10Source implements HeartSource {
 
   @override
   Future<void> stop() async {
+    _watchdog?.cancel();
     await _notifications?.cancel();
     _notifications = null;
     try {
@@ -147,6 +181,12 @@ class FakeHeart implements HeartSource {
   @override
   int? get battery => 100;
 
+  @override
+  int notifications = 0;
+
+  @override
+  String? get lastNotification => null;
+
   final _samples = StreamController<HeartSample>.broadcast();
   final _connection = StreamController<bool>.broadcast();
   Timer? _timer;
@@ -171,6 +211,7 @@ class FakeHeart implements HeartSource {
   HeartSample beat({DateTime? at}) {
     final rr = nextInterval();
     final sample = HeartSample(heartRate: (60000 / rr).round(), rrMs: [rr], sensorContact: true, receivedAt: at);
+    notifications++;
     _samples.add(sample);
     return sample;
   }
