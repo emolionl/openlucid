@@ -68,6 +68,24 @@ body { background: var(--night); color: var(--ink); font-family: var(--body); ov
 .menu button { text-align: left; font: 500 .9rem var(--body); color: var(--ink); background: transparent; border: 0; border-radius: 8px; padding: 9px 10px; cursor: pointer; }
 .menu button:hover { background: rgba(125,255,154,.1); }
 .menu button small { display: block; font: 400 .72rem var(--mono); color: var(--dim); }
+body.video-mode .top, body.video-mode .menu-btn, body.video-mode .help, body.video-mode .prompt, body.video-mode #tvSteps, body.video-mode .nv-score { display: none !important; }
+.vcap { position: fixed; z-index: 70; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 4.5vh); transform: translateX(-50%); width: min(1100px, 86vw); text-align: center;
+  font: 500 clamp(1.1rem, 2.1vw, 1.75rem)/1.35 var(--body); color: #fff; background: rgba(0,0,0,.66); border-radius: 10px; padding: .45em .8em; text-shadow: 0 1px 2px #000; }
+.vcards { position: fixed; z-index: 65; inset: 0; display: grid; place-items: center; pointer-events: none; }
+.vcard { text-align: center; background: rgba(4,6,10,.82); border: 1px solid var(--line); border-radius: 18px; padding: 3vh 4vw; animation: screenIn .6s ease-out both; }
+.vcard .yr { font-family: var(--display); font-weight: 700; font-size: clamp(3rem, 9vw, 7rem); color: var(--ir); line-height: 1; }
+.vcard .who { font-family: var(--display); font-size: clamp(1.4rem, 3vw, 2.4rem); text-transform: uppercase; letter-spacing: .04em; margin-top: .3em; }
+.vcard .what { font: 400 clamp(1rem, 1.8vw, 1.4rem) var(--body); color: #cbd3df; margin-top: .4em; }
+.vend { position: fixed; z-index: 66; inset: 0; display: grid; place-items: center; background: radial-gradient(circle at 50% 45%, rgba(20,40,30,.85), rgba(4,6,10,.96)); text-align: center; }
+.vend h2 { font-family: var(--display); font-weight: 700; text-transform: uppercase; font-size: clamp(2.6rem, 8vw, 6rem); margin: 0; }
+.vend h2 span { color: var(--alarm); }
+.vend p { font: 500 clamp(1rem, 2vw, 1.6rem) var(--mono); color: var(--ir); margin: .6em 0 0; }
+.rules li.on { color: #fff; } .rules li.on b { color: var(--ir); }
+body.video-mode #rulesClose { display: none; }
+.vsrc { position: fixed; z-index: 71; left: max(14px, 1.5vw); bottom: calc(env(safe-area-inset-bottom, 0px) + 1.2vh); max-width: 70vw; font: 400 clamp(.7rem, 1vw, .9rem) var(--mono); color: #b8c2d6; background: rgba(0,0,0,.6); border-radius: 6px; padding: 3px 8px; }
+.vcredits { text-align: left; max-width: 900px; padding: 0 4vw; }
+.vcredits h3 { font-family: var(--display); text-transform: uppercase; letter-spacing: .06em; color: var(--ir); margin: 0 0 .5em; font-size: clamp(1.2rem, 2.2vw, 1.8rem); }
+.vcredits p { font: 400 clamp(.85rem, 1.3vw, 1.1rem)/1.5 var(--body); color: #dfe5ef; margin: 0 0 .6em; }
 .screen-in { animation: screenIn .55s ease-out both; }
 @keyframes screenIn { from { opacity: 0; transform: scale(.965); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .screen-in { animation: none; } }
@@ -183,6 +201,10 @@ body { background: var(--night); color: var(--ink); font-family: var(--body); ov
   <button type="button" data-jump="5">Act 5 · Inside the dream<small>lucid, and the signal</small></button>
 </nav>
 <div class="prompt" id="prompt" hidden></div>
+<div class="vcards" id="vCards" hidden></div>
+<div class="vend" id="vEnd" hidden><div><h2>The Last <span>Night</span></h2><p>openlucid.nl/games/the-last-night</p></div></div>
+<div class="vcap" id="vCap" hidden></div>
+<div class="vsrc" id="vSrc" hidden></div>
 <div class="dialog" id="dialog" hidden role="dialog" aria-live="polite">
   <div class="who" id="who">Ines</div>
   <p id="line"></p>
@@ -1055,7 +1077,7 @@ body { background: var(--night); color: var(--ink); font-family: var(--body); ov
       holder.position.copy(saved); grp.rotation.copy(savedRot); grp.updateMatrixWorld(true);
       ["F4", "C4", "O2", "M1", "M2", "E1", "E2"].forEach(function (k) { place(k, [H[k]]); });
       place("Chin", [H.Chin, H.ChinL, H.ChinR], H.Chin);
-      ready = true;
+      ready = true; window.HEAD_READY = true;
     }
     try {
       var bin = atob(window.HEAD_GLB), buf = new Uint8Array(bin.length);
@@ -1085,7 +1107,7 @@ body { background: var(--night); color: var(--ink); font-family: var(--body); ov
   })();
   var WHERE = {
     "Alpha": { on: ["O2", "M1"], yaw: Math.PI * 0.88, cortex: new THREE.Vector3(-0.35, 1.9, -1.4),
-      text: "<b>O2</b> sits on the back of the head, over the visual cortex. With the eyes closed, this area produces the alpha rhythm. It is measured against <b>M1</b>, behind the opposite ear." },
+      text: "<b>O2</b> sits on the back of the head. With the eyes closed, alpha is strongest here. It is recorded as <b>O2-M1</b>: against <b>M1</b>, behind the opposite ear." },
     "Chin": { on: ["Chin"], yaw: 0.55, pitch: -0.3,
       text: "<b>Chin EMG</b>: one electrode on the chin and two just below the jaw line, over the chin muscles. They measure muscle tension, not the brain." },
     "Spindle": { on: ["C4", "M1"], yaw: 1.2, cortex: new THREE.Vector3(-1.0, 2.9, 0.2),
@@ -1093,9 +1115,9 @@ body { background: var(--night); color: var(--ink); font-family: var(--body); ov
     "K-complex": { on: ["C4", "M1"], yaw: 1.2, cortex: new THREE.Vector3(-1.0, 2.9, 0.2),
       text: "<b>C4</b> again: K-complexes are large and show up clearly over the central and frontal areas." },
     "Slow waves": { on: ["F4", "M1"], yaw: 0.6, pitch: 0.15, cortex: new THREE.Vector3(-0.7, 2.6, 1.4),
-      text: "<b>F4</b>, on the forehead: the slow waves of deep sleep are largest at the front of the head." },
+      text: "<b>F4</b>, on the forehead: the slow waves of deep sleep are measured at the front of the head." },
     "Eye movements": { on: ["E1", "E2", "M2"], yaw: 0,
-      text: "<b>E1</b> sits just below the left eye, <b>E2</b> just above the right one, both measured against <b>M2</b>. When the eyes move sideways, the two lines swing in opposite directions." }
+      text: "<b>E1</b> and <b>E2</b> sit beside the eyes. The eye works like a small battery, so when the eyes move sideways, the two lines swing in opposite directions." }
   };
 
   var train = null;
@@ -1623,6 +1645,125 @@ body { background: var(--night); color: var(--ink); font-family: var(--body); ov
   });
   $("againBtn").addEventListener("click", getUp);
 
+  // ---------- director mode (#video): the game plays the explainer video by itself ----------
+  // Narration text and on-screen sources match video-six-signs/vo-lines.md. Durations come from the
+  // measured voice-over (window.VIDEO_DUR, injected by the recorder); otherwise they are estimated.
+  var VIDEO_SCENES = [
+    { text: "Every thirty seconds, I make a decision. Awake, or asleep? Light sleep, deep sleep, or dreaming? I don't guess. I look for six signs. By the end of this video, you'll know them too.",
+      src: "30-second epochs: AASM, FAQ on the Scoring Manual" },
+    { text: "In 1924, Hans Berger recorded the electrical activity of a human brain for the first time, and published it in 1929. The first rhythm he documented became known as the alpha wave. In 1953, Eugene Aserinsky and Nathaniel Kleitman described periods of rapid eye movements during sleep. People woken in those periods usually reported dreams. That was the discovery of REM sleep. The first standard rules for scoring sleep came in 1968. In 2007, the American Academy of Sleep Medicine published a new manual. Its rules are the ones I use tonight.",
+      src: "Wikipedia: Hans Berger, Alpha wave, Polysomnography · Aserinsky & Kleitman (1953) Science 118:273 · AASM FAQ" },
+    { text: "To score sleep, you need three kinds of signal. The brain: electrodes at the front, on top and at the back of the head. The eyes: one beside each eye. And the chin muscle. Brain, eyes, muscle. Every sign comes from one of them.",
+      src: "Wikipedia: Polysomnography, 10–20 system (EEG) · AASM FAQ (F4-M1, C4-M1, O2-M1)" },
+    { text: "Alpha. Strongest at the back of the head, when you are awake and relaxed with your eyes closed: about eight to twelve waves per second. Alpha in more than half the page means: awake.",
+      src: "Wikipedia: Alpha wave · AASM FAQ V.11 (more than 15 s of alpha: W)" },
+    { text: "The chin muscle. Tense when you're awake, lower in sleep, and almost completely relaxed in REM, when the body is nearly paralysed.",
+      src: "Wikipedia: Polysomnography, Rapid eye movement sleep (REM atonia)" },
+    { text: "Sleep spindles. Short bursts of fast waves, about eleven to sixteen per second, lasting half a second or more. They are usually clearest over the top of the head. A spindle tells you: N2.",
+      src: "Wikipedia: Sleep spindle (citing Berry & Wagner 2015) · AASM FAQ V.8, V.6A" },
+    { text: "The K-complex. One big wave: a sharp drop, then a slower swing back. It is largest at the front of the head. It also tells you: N2.",
+      src: "Wikipedia: K-complex · AASM FAQ V.6A" },
+    { text: "Slow waves. Big and slow, and measured at the front of the head. Count only the tall ones: more than seventy-five microvolts from peak to peak. If they fill a fifth of the page, it's N3, deep sleep.",
+      src: "Wikipedia: Slow-wave sleep · AASM FAQ V.5 (frontal), V.10 (20% of the epoch)" },
+    { text: "Rapid eye movements. The eye works like a small battery, so when the eyes move sideways, the two eye channels swing in opposite directions. Rapid eye movements, very low chin tone, and brain activity that looks almost awake: that's REM.",
+      src: "Wikipedia: Electrooculography (eye as a dipole) · AASM FAQ V.7, rule 7A" },
+    { text: "So here is my rule, simplified. For every page, I ask five questions, in this order, and stop at the first yes. Slow waves in a fifth of the page? N3. A spindle or a K-complex? N2. Rapid eyes and a relaxed chin? REM. Alpha in more than half the page? Awake. None of these? N1, the doorway into sleep.",
+      src: "Simplified from the AASM rules (AASM FAQ V.6A, V.7, V.10, V.11). The full manual has more rules." },
+    { text: "Now it's your turn. Take my chair for one night, in The Last Night, on OpenLucid.", src: "" }
+  ];
+  var CREDITS_HTML = '<div class="vcredits"><h3>Sources</h3>' +
+    "<p>Aserinsky E, Kleitman N (1953). Regularly occurring periods of eye motility, and concomitant phenomena, during sleep. Science 118(3062):273–274.</p>" +
+    "<p>American Academy of Sleep Medicine. Frequently asked questions about the AASM Manual for the Scoring of Sleep and Associated Events.</p>" +
+    "<p>Wikipedia (read 26 November 2026): Hans Berger · Alpha wave · 10–20 system (EEG) · Polysomnography · Rapid eye movement sleep · Sleep spindle · K-complex · Slow-wave sleep · Electrooculography</p>" +
+    "<p>3D head: Infinite, 3D Head Scan by Lee Perry-Smith, CC BY 3.0. Signals in this video are drawn by the game, not recorded. Simplified for learning.</p>" +
+    "<p>OpenLucid · openlucid.nl</p></div>";
+  function vDur(i) {
+    var m = window.VIDEO_DUR && window.VIDEO_DUR[i];
+    return m ? m + 0.6 : Math.max(4, VIDEO_SCENES[i].text.split(/\s+/).length / 2.6 + 1);
+  }
+  function vCaption(text, dur) {
+    var parts = text.match(/[^.?!:]+[.?!:]+["”]?\s*/g) || [text], total = text.length, at = 0;
+    parts.forEach(function (p) { var start = at / total * dur * 1000; at += p.length; later(function () { $("vCap").textContent = p.trim(); $("vCap").hidden = false; }, start); });
+  }
+  function vTrain(idx) {
+    var s = TRAIN[idx]; train = train || {};
+    train.i = idx; train.found = []; train.solved = false; train.line = ""; train.typed = 0; train.rowsDone = []; train.miss = null;
+    $("tvLine").textContent = ""; $("tvFb").textContent = ""; $("tvChoices").innerHTML = "";
+    $("tvLook").innerHTML = "<b>" + s.id + "</b>";
+    var wh = WHERE[s.id]; if (wh) { head3d.focus(wh.on, wh.yaw, wh.pitch, wh.cortex); $("tvWhere").innerHTML = wh.text; }
+  }
+  function vScene(i, d) {
+    var ms = d * 1000;
+    $("vSrc").textContent = VIDEO_SCENES[i].src ? "Source: " + VIDEO_SCENES[i].src : ""; $("vSrc").hidden = !VIDEO_SCENES[i].src;
+    vCaption(VIDEO_SCENES[i].text, d);
+    if (i === 0) {
+      camShot = { fromPos: new THREE.Vector3(7.5, 5.5, 7), fromLook: new THREE.Vector3(1.5, 1, -1), toPos: new THREE.Vector3(3.3, 1.6, 0.3), toLook: new THREE.Vector3(2.2, 1.1, -2.2), t: 0, dur: d };
+    }
+    if (i === 1) {
+      camShot = { fromPos: new THREE.Vector3(-1.5, 4.5, 6), fromLook: new THREE.Vector3(-3.6, 0.6, -2.2), toPos: new THREE.Vector3(3.5, 4.2, 5), toLook: new THREE.Vector3(2.2, 1, -2.5), t: 0, dur: d };
+      var cards = [
+        ["1924 · 1929", "Hans Berger", "first recording of a human EEG · the alpha wave"],
+        ["1953", "Aserinsky & Kleitman", "rapid eye movements during sleep · REM"],
+        ["1968", "First standard rules", "for scoring sleep"],
+        ["2007", "AASM manual", "the scoring rules used today"]];
+      cards.forEach(function (c, k) {
+        later(function () { $("vCards").innerHTML = '<div class="vcard"><div class="yr">' + c[0] + '</div><div class="who">' + c[1] + '</div><div class="what">' + c[2] + "</div></div>"; $("vCards").hidden = false; }, ms * k / 4);
+      });
+      later(function () { $("vCards").hidden = true; }, ms - 200);
+    }
+    if (i === 2) {
+      showView("trainView", function () {
+        sizeTrain(); head3d.size(); vTrain(6); train.cur = genFullPage();
+        var steps = [[[0, 1, 2], ["F4", "C4", "O2"], 0.9, "Brain"], [[3, 4], ["E1", "E2"], 0, "Eyes"], [[5], ["Chin"], 0.55, "Muscle"]];
+        function focusRows(rs) { train.cur.rows = train.cur.chans.map(function (c, k) { return { name: ROW_NAME[k], role: ROW_ROLE[k], data: c.data, color: ROW_COL[k], focus: rs.indexOf(k) >= 0 }; }); }
+        focusRows([]);
+        steps.forEach(function (st, k) {
+          later(function () { focusRows(st[0]); head3d.focus(st[1], st[2], k === 2 ? -0.3 : 0, null); $("tvLook").innerHTML = "<b>" + st[3] + "</b>"; $("tvWhere").innerHTML = st[1].join(" · "); }, ms * (0.18 + k * 0.24));
+        });
+      });
+    }
+    if (i >= 3 && i <= 8) {
+      var map = { 3: 0, 4: 1, 5: 2, 6: 3, 7: 4, 8: 5 }, idx = map[i];
+      vTrain(idx);
+      if (idx === 1) {
+        ["High", "Low", "Flat"].forEach(function (lvl, k) {
+          later(function () { train.cur = composeFull(genChin(lvl), { High: "W", Low: "N2", Flat: "REM" }[lvl]); $("tvLook").innerHTML = "<b>Chin</b> · " + { High: "awake", Low: "sleep", Flat: "REM" }[lvl]; }, ms * k / 3);
+        });
+      } else {
+        train.cur = composeFull(TRAIN[idx].gen(), STEP_STAGE[TRAIN[idx].id] || "W");
+        var n = train.cur.targets.length;
+        for (var k = 0; k < n; k++) (function (k) { later(function () { if (train.found.indexOf(k) < 0) train.found.push(k); }, ms * (0.3 + 0.45 * k / Math.max(1, n))); })(k);
+        later(function () { train.solved = true; }, ms * 0.85);
+      }
+    }
+    if (i === 9) {
+      $("trainView").hidden = true; $("rules").hidden = false;
+      var lis = $("rules").querySelectorAll("li"); Array.prototype.forEach.call(lis, function (li) { li.classList.remove("on"); });
+      Array.prototype.forEach.call(lis, function (li, k) { later(function () { li.classList.add("on"); }, ms * (0.2 + 0.14 * k)); });
+    }
+    if (i === 10) { $("rules").hidden = true; $("vEnd").hidden = false; }
+  }
+  function runVideo() {
+    if (window.VIDEO_RUNNING) return; window.VIDEO_RUNNING = true;
+    var t = 0;
+    VIDEO_SCENES.forEach(function (s, i) { var d = vDur(i); (function (i, d, t) { later(function () { window.VIDEO_SCENE = i; vScene(i, d); }, t * 1000); })(i, d, t); t += d; });
+    later(function () {
+      $("vCap").hidden = true; $("vSrc").hidden = true;
+      $("vEnd").innerHTML = CREDITS_HTML; $("vEnd").hidden = false;
+    }, t * 1000);
+    later(function () { window.VIDEO_DONE = true; }, (t + 10) * 1000);
+    window.VIDEO_TOTAL = t + 10;
+  }
+  function videoMode() {
+    getUp(); document.body.classList.add("video-mode");
+    $("startOverlay").hidden = true; started = true; mode = "video"; $("help").hidden = true;
+    inBed = true; alex.position.set(-3.6, 0.62, -2.2); alex.rotation.set(-Math.PI / 2, 0, 0); setLights(true); clockMin = 0;
+    // night mood, but bright enough to read on video
+    hemi.intensity = 0.75; ceilCtl.intensity = 0.9; ceilBed.intensity = 0.45; monGlow.intensity = 1.2; lamp.intensity = 0.5;
+    window.VIDEO_GO = runVideo; window.VIDEO_READY = true;
+    if (!navigator.webdriver) later(runVideo, 1500);
+  }
+
   // ---------- jump straight to an act (#act-2, #act-3) ----------
   function jumpTo(act) {
     getUp(); $("menu").hidden = true; $("menuBtn").setAttribute("aria-expanded", "false");
@@ -1638,7 +1779,7 @@ body { background: var(--night); color: var(--ink); font-family: var(--body); ov
   Array.prototype.forEach.call(document.querySelectorAll("[data-jump]"), function (b) {
     b.addEventListener("click", function () { var a = parseInt(b.dataset.jump, 10), want = "#act-" + a; try { if (location.hash === want) jumpTo(a); else location.hash = want; } catch (e) { jumpTo(a); } });
   });
-  function jumpFromHash() { var m = /^#act-([1-5])$/.exec(location.hash || ""); if (m) jumpTo(parseInt(m[1], 10)); }
+  function jumpFromHash() { if (location.hash === "#video") { videoMode(); return; } var m =/^#act-([1-5])$/.exec(location.hash || ""); if (m) jumpTo(parseInt(m[1], 10)); }
   window.addEventListener("hashchange", jumpFromHash);
   $("menuBtn").addEventListener("click", function () {
     var open = $("menu").hidden; $("menu").hidden = !open; $("menuBtn").setAttribute("aria-expanded", open ? "true" : "false");
@@ -1674,7 +1815,7 @@ body { background: var(--night); color: var(--ink); font-family: var(--body); ov
     if ((mode === "walk" || mode === "nightwalk") && walk.path) updateWalk(dt);
     if (mode === "fix") updateFix(dt, t);
     if (mode === "night") drawNight(dt);
-    if (mode === "train") { drawTrain(dt); head3d.render(dt, t); }
+    if (mode === "train" || (mode === "video" && !$("trainView").hidden && train && train.cur)) { drawTrain(dt); head3d.render(dt, t); }
     if (mode === "lucid") updateLucid(dt);
     if (mode === "signal") drawSignal(dt);
     if (dreamOn && dreamParts) {
