@@ -975,7 +975,7 @@ body.video-mode #rulesClose { display: none; }
   }
   var ROW_Q = [
     { q: "Click the row where alpha lives.", ans: [2], on: ["O2", "M1"], yaw: Math.PI * 0.88, ok: "O2, the back of the head. That steady rhythm is alpha.",
-      where: "<b>O2</b>, back of the head, over the visual cortex." },
+      where: "<b>O2</b>, on the back of the head." },
     { q: "Now click a row that shows the blinks.", ans: [3, 4], on: ["E1", "E2", "M2"], yaw: 0, ok: "E1 and E2 jump up together: blinks. When the eyes move sideways, they go opposite ways instead.",
       where: "<b>E1</b> and <b>E2</b>, beside the eyes." },
     { q: "Which row is a muscle, not the brain?", ans: [5], on: ["Chin"], yaw: 0.55, pitch: -0.3, ok: "The chin. Busy here, because Alex is awake.",
@@ -994,7 +994,7 @@ body.video-mode #rulesClose { display: none; }
   }
   var TRAIN = [
     { id: "Alpha", line: "Alpha. When you lie awake with your eyes closed, the back of the head hums at about ten waves per second. Find it on O2.",
-      look: "<b>Look for:</b> a regular rhythm of 8–13 waves per second. Click each alpha stretch.", gen: genAlpha,
+      look: "<b>Look for:</b> a regular rhythm of 8–12 waves per second. Click each alpha stretch.", gen: genAlpha,
       done: "Alpha means awake with eyes closed. When it fades into slower theta, sleep begins: that's N1." },
     { id: "Chin", line: "The chin muscle. Tense when you're awake, lower in sleep, almost flat in REM. Tell me which.",
       look: "<b>Look at:</b> how much the line shakes. Choose High, Low or Flat.", choice: true,
