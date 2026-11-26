@@ -61,6 +61,13 @@ body { background: var(--night); color: var(--ink); font-family: var(--body); ov
 .card .fine { font-size: .8rem; color: var(--dim); }
 .btn { justify-self: start; font-family: var(--display); font-weight: 500; letter-spacing: .08em; text-transform: uppercase; font-size: 1rem; color: #06110a; background: var(--ir); border: 0; border-radius: 999px; padding: 11px 22px; cursor: pointer; }
 #scene.ir { filter: grayscale(1) sepia(1) hue-rotate(68deg) saturate(3.2) brightness(1.7) contrast(1.1); }
+.menu-btn { position: fixed; z-index: 60; top: calc(env(safe-area-inset-top, 0px) + 6px); right: max(6px, env(safe-area-inset-right, 0px)); width: 38px; height: 38px; border-radius: 10px; border: 1px solid var(--line); background: rgba(9,12,18,.92); color: var(--ink); font-size: 1.15rem; cursor: pointer; }
+.menu-btn:focus-visible, .menu button:focus-visible { outline: 2px solid var(--ir); outline-offset: 2px; }
+.menu { position: fixed; z-index: 61; top: calc(env(safe-area-inset-top, 0px) + 50px); right: max(6px, env(safe-area-inset-right, 0px)); width: min(280px, calc(100% - 12px)); background: rgba(9,12,18,.97); border: 1px solid var(--line); border-radius: 12px; padding: 8px; display: grid; gap: 4px; box-shadow: 0 20px 50px rgba(0,0,0,.6); }
+.menu .mh { font: 500 .7rem var(--mono); color: var(--dim); letter-spacing: .1em; text-transform: uppercase; padding: 4px 8px; }
+.menu button { text-align: left; font: 500 .9rem var(--body); color: var(--ink); background: transparent; border: 0; border-radius: 8px; padding: 9px 10px; cursor: pointer; }
+.menu button:hover { background: rgba(125,255,154,.1); }
+.menu button small { display: block; font: 400 .72rem var(--mono); color: var(--dim); }
 .screen-in { animation: screenIn .55s ease-out both; }
 @keyframes screenIn { from { opacity: 0; transform: scale(.965); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .screen-in { animation: none; } }
@@ -166,6 +173,15 @@ body { background: var(--night); color: var(--ink); font-family: var(--body); ov
   </div>
 </div>
 
+<button class="menu-btn" id="menuBtn" type="button" aria-label="Acts menu" aria-expanded="false" aria-controls="menu">☰</button>
+<nav class="menu" id="menu" hidden aria-label="Jump to an act">
+  <div class="mh">Jump to an act</div>
+  <button type="button" data-jump="1">Act 1 · The lab<small>walk around, meet Ines</small></button>
+  <button type="button" data-jump="2">Act 2 · Calibration<small>the dead electrode</small></button>
+  <button type="button" data-jump="3">Act 3 · Ines trains you<small>six signs, then the full page</small></button>
+  <button type="button" data-jump="4">Act 4 · The night<small>score it as Ines</small></button>
+  <button type="button" data-jump="5">Act 5 · Inside the dream<small>lucid, and the signal</small></button>
+</nav>
 <div class="prompt" id="prompt" hidden></div>
 <div class="dialog" id="dialog" hidden role="dialog" aria-live="polite">
   <div class="who" id="who">Ines</div>
@@ -291,6 +307,8 @@ body { background: var(--night); color: var(--ink); font-family: var(--body); ov
 <script>
 (function () {
   "use strict";
+  var timerGen = 0;
+  function later(fn, ms) { var g = timerGen; return window.setTimeout(function () { if (g === timerGen) fn(); }, ms); }
   var $ = function (id) { return document.getElementById(id); };
   var reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -596,7 +614,7 @@ body { background: var(--night); color: var(--ink); font-family: var(--body); ov
     psgScreen.getWorldPosition(wp); psgScreen.getWorldQuaternion(q);
     var normal = new THREE.Vector3(0, 0, 1).applyQuaternion(q);
     camShot = { fromPos: camera.position.clone(), fromLook: lookAt.clone(), toPos: wp.clone().add(normal.multiplyScalar(0.95)).add(new THREE.Vector3(0, 0.05, 0)), toLook: wp.clone(), t: 0, dur: reduceMotion ? 0.01 : 1.5 };
-    setTimeout(function () {
+    later(function () {
       el.hidden = false; el.classList.remove("screen-in"); void el.offsetWidth; el.classList.add("screen-in");
       if (then) then();
     }, reduceMotion ? 0 : 1350);
@@ -629,9 +647,10 @@ body { background: var(--night); color: var(--ink); font-family: var(--body); ov
     inBed = true; target = null;
     alex.position.set(-3.6, 0.62, -2.2); alex.rotation.set(-Math.PI / 2, 0, 0);
     setLights(true); clockMin = 23 * 60 + 55;
-    setTimeout(startCalib, 1800);
+    later(startCalib, 1800);
   }
   function getUp() {
+    timerGen++;
     inBed = false; mode = "explore"; alex.rotation.set(0, 0, 0); alex.position.set(-2.2, 0, -0.8); setLights(false);
     $("endOverlay").hidden = true; $("psgView").hidden = true; $("irHud").hidden = true; $("fixBar").hidden = true; canvas.classList.remove("ir");
     $("nightView").hidden = true; $("decision").hidden = true; $("actCard").hidden = true; night = null; walk.path = null;
@@ -674,7 +693,7 @@ body { background: var(--night); color: var(--ink); font-family: var(--body); ov
     if (!s) {
       if (calib.fixed) {
         say(["There. Three kilo-ohms. Perfect.", "Lights out. For real this time. Sleep well, Alex."], function () {
-          setTimeout(function () { $("psgView").hidden = true; startTraining(); }, 1400);
+          later(function () { $("psgView").hidden = true; startTraining(); }, 1400);
         });
       }
       return;
@@ -687,10 +706,10 @@ body { background: var(--night); color: var(--ink); font-family: var(--body); ov
     var s = calib.steps[calib.i]; calib.ready = false; $("actions").innerHTML = "";
     if (s.twist) {
       $("taskOk").textContent = "E1 ✓ · E2: no signal";
-      say(["Hm.", "E2 is flat. It was working a minute ago.", "Don't move, Alex. I'm coming in."], function () { setTimeout(startWalk, 900); });
+      say(["Hm.", "E2 is flat. It was working a minute ago.", "Don't move, Alex. I'm coming in."], function () { later(startWalk, 900); });
       return;
     }
-    $("taskOk").textContent = s.ok; setTimeout(nextStep, 1300);
+    $("taskOk").textContent = s.ok; later(nextStep, 1300);
   }
   function buildActions(s) {
     var a = $("actions"); a.innerHTML = "";
@@ -856,7 +875,7 @@ body { background: var(--night); color: var(--ink); font-family: var(--body); ov
       loose: false, sweat: false, cooled: false, hyp: [], note: "", typed: 0, decided: {}, done: false };
     $("actNo").textContent = "Act 4"; $("actTitle").textContent = "The Night"; $("actSub").textContent = "You are Ines now.";
     $("actCard").hidden = false; $("help").hidden = true;
-    setTimeout(function () { $("actCard").hidden = true; showView("nightView", function () { mode = "night"; sizeNight(); nextPage(); }); }, 2800);
+    later(function () { $("actCard").hidden = true; showView("nightView", function () { mode = "night"; sizeNight(); nextPage(); }); }, 2800);
   }
 
   // ---------- act 3: Ines trains you, six signs ----------
@@ -1085,7 +1104,7 @@ body { background: var(--night); color: var(--ink); font-family: var(--body); ov
     train = { i: -1, cur: null, found: [], miss: null, line: "", typed: 0, chin: [], chinI: 0, waitingRules: false, solved: false };
     $("actNo").textContent = "Act 3"; $("actTitle").textContent = "Ines trains you"; $("actSub").textContent = "Before you take my chair, you learn to read.";
     $("actCard").hidden = false;
-    setTimeout(function () { $("actCard").hidden = true; showView("trainView", function () { mode = "train"; sizeTrain(); head3d.size(); nextTrain(); }); }, 2800);
+    later(function () { $("actCard").hidden = true; showView("trainView", function () { mode = "train"; sizeTrain(); head3d.size(); nextTrain(); }); }, 2800);
   }
   function sizeTrain() { var c = $("tvCanvas"), d = Math.min(window.devicePixelRatio || 1, 2); c.width = Math.round(c.clientWidth * d); c.height = Math.round(c.clientHeight * d); }
   function trainSay(s) { train.line = s; train.typed = 0; }
@@ -1100,7 +1119,7 @@ body { background: var(--night); color: var(--ink); font-family: var(--body); ov
       $("tvLook").textContent = ""; $("tvFb").textContent = ""; train.cur = null;
       head3d.focus(["F4", "C4", "O2", "E1", "E2", "Chin"], 0.4, 0, null);
       $("tvWhere").innerHTML = "The full set: three brain channels (<b>F4</b>, <b>C4</b>, <b>O2</b>), two eye channels (<b>E1</b>, <b>E2</b>) and the <b>chin</b>. That is the minimum a technician needs to score sleep.";
-      setTimeout(function () { train.waitingRules = true; $("rules").hidden = false; $("rulesClose").focus(); }, 3200);
+      later(function () { train.waitingRules = true; $("rules").hidden = false; $("rulesClose").focus(); }, 3200);
       return;
     }
     trainSay(s.line); $("tvLook").innerHTML = s.look;
@@ -1129,7 +1148,7 @@ body { background: var(--night); color: var(--ink); font-family: var(--body); ov
     var ok = o === train.cur.answer;
     $("tvFb").innerHTML = (ok ? '<span class="good">Right.</span> ' : '<span class="bad">Not quite.</span> ') + CHIN_WHY[train.cur.answer];
     train.cur.answer = null;
-    setTimeout(function () {
+    later(function () {
       train.chinI++;
       if (train.chinI < 3) loadChin(); else finishSign();
     }, ok ? 1500 : 2600);
@@ -1150,7 +1169,7 @@ body { background: var(--night); color: var(--ink); font-family: var(--body); ov
         q.ans.forEach(function (a) { if (train.rowsDone.indexOf(a) < 0) train.rowsDone.push(a); });
         $("tvFb").innerHTML = '<span class="good">Yes.</span> ' + q.ok;
         train.rq++;
-        if (train.rq >= ROW_Q.length) setTimeout(finishSign, 1600); else setTimeout(askRow, 300);
+        if (train.rq >= ROW_Q.length) later(finishSign, 1600); else later(askRow, 300);
       } else {
         $("tvFb").innerHTML = '<span class="bad">Not that one.</span> That row is ' + train.cur.chans[row].name + ".";
       }
@@ -1247,7 +1266,7 @@ body { background: var(--night); color: var(--ink); font-family: var(--body); ov
     $("rules").hidden = true;
     if (train && train.waitingRules) {
       train.waitingRules = false; trainSay("Tonight it's real. You score, I watch. If you're not sure, open the rule.");
-      setTimeout(function () { $("trainView").hidden = true; startNight(); }, 2600);
+      later(function () { $("trainView").hidden = true; startNight(); }, 2600);
     }
   });
   $("rulesBtn").addEventListener("click", function () { $("rules").hidden = false; $("rulesClose").focus(); });
@@ -1276,7 +1295,7 @@ body { background: var(--night); color: var(--ink); font-family: var(--body); ov
       night.seen[p.s] = true; night.hintRows = hint.rows;
       $("nvHint").innerHTML = "<b>Ines:</b> " + hint.text; $("nvHint").hidden = false;
     } else { night.hintRows = []; $("nvHint").hidden = true; }
-    if (p.event && !night.decided[p.event]) setTimeout(function () { showDecision(p.event); }, 1800);
+    if (p.event && !night.decided[p.event]) later(function () { showDecision(p.event); }, 1800);
   }
   function setStageButtons(on) { Array.prototype.forEach.call(document.querySelectorAll("#stages .stg[data-s]"), function (b) { b.disabled = !on; }); }
 
@@ -1365,10 +1384,10 @@ body { background: var(--night); color: var(--ink); font-family: var(--body); ov
     else msg = '<span class="bad">That was ' + p.s + '.</span> ' + REASON[p.s];
     fb.innerHTML = msg;
     $("nvAcc").textContent = "scored " + night.right + " of " + night.total + " right";
-    if (night.sweat && !night.cooled) { night.cooled = true; setTimeout(function () { nightNote("No. The spindles were still there. It's sweat. I turn the room down to 19 °C."); }, 900); }
+    if (night.sweat && !night.cooled) { night.cooled = true; later(function () { nightNote("No. The spindles were still there. It's sweat. I turn the room down to 19 °C."); }, 900); }
     if (p.s === "REM") night.rem = ok ? night.rem + 1 : 0;
-    if (night.rem >= 2) { setTimeout(rem40, 1400); return; }
-    setTimeout(nextPage, ok ? 1500 : 2600);
+    if (night.rem >= 2) { later(rem40, 1400); return; }
+    later(nextPage, ok ? 1500 : 2600);
   }
   function rem40() {
     night.done = true;
@@ -1377,7 +1396,7 @@ body { background: var(--night); color: var(--ink); font-family: var(--body); ov
     $("go40").addEventListener("click", function () {
       nightNote("Forty hertz. On. Come on, Alex. Know that you're dreaming.");
       $("nvFb").textContent = "Stimulation running…";
-      setTimeout(function () {
+      later(function () {
         $("nightView").hidden = true;
         nightScore = night.right + " of " + night.total;
         startDream();
@@ -1413,7 +1432,7 @@ body { background: var(--night); color: var(--ink); font-family: var(--body); ov
     mode = "nightwalk"; ines.userData.scripted = true; flash.intensity = 1.6;
     walkPath(PATH_IN, function () {
       ines.userData.parts.armR.rotation.x = -2.0;
-      setTimeout(function () {
+      later(function () {
         walkPath(PATH_IN.slice().reverse(), function () {
           ines.userData.scripted = false; flash.intensity = 0; ines.rotation.y = Math.PI; $("irHud").hidden = true; canvas.classList.remove("ir");
           night.loose = false; night.seq.splice(night.i + 1, 0, { s: "W", note: "He woke up when I touched the electrode. N2 is light sleep. Now we wait for him to fall asleep again." }, { s: "W" });
@@ -1462,7 +1481,7 @@ body { background: var(--night); color: var(--ink); font-family: var(--body); ov
     dream = { clockLooks: 0, t: 0, hinted: false, lucid: 50, zone: 0, rub: false, events: 0, nextEvent: 4, fails: 0, gaze: 0, gazeTarget: 0, gazeHold: 0, lr: 0, lrNext: -1, sig: [[], []], done: false };
     dreamSpots[0].label = "Look at the clock"; dreamSpots[0].lines = ["The clock says 03:12. Fine."];
     drawDreamClock("03:12");
-    setTimeout(function () {
+    later(function () {
       $("actCard").hidden = true; camShot = null; setDreamLook(true); setLights(false); setDreamLook(true);
       inBed = false; alex.rotation.set(0, 0, 0); alex.position.set(-2.2, 0, 1.0); target = null;
       clockMin = 3 * 60 + 12; mode = "dream"; $("help").hidden = false;
@@ -1506,7 +1525,7 @@ body { background: var(--night); color: var(--ink); font-family: var(--body); ov
     $("signalNote").textContent = "Signal: " + dream.lr + " of 4";
     if (dream.lr >= 4) {
       dream.done = true;
-      setTimeout(function () {
+      later(function () {
         openDialog({ who: "Ines", lines: ["There. Left, right, left, right. Clean, on both eye channels.", "That's you, Alex. You're lucid. 03:14.", "Night fourteen. We have it."] });
         dialog.onEnd = finishGame;
       }, 1200);
@@ -1600,13 +1619,14 @@ body { background: var(--night); color: var(--ink); font-family: var(--body); ov
 
   $("startBtn").addEventListener("click", function () {
     $("startOverlay").hidden = true; started = true;
-    setTimeout(function () { openDialog(spots[0]); }, 600);
+    later(function () { openDialog(spots[0]); }, 600);
   });
   $("againBtn").addEventListener("click", getUp);
 
   // ---------- jump straight to an act (#act-2, #act-3) ----------
   function jumpTo(act) {
-    getUp();
+    getUp(); $("menu").hidden = true; $("menuBtn").setAttribute("aria-expanded", "false");
+    if (act === 1) { $("startOverlay").hidden = true; started = true; $("help").hidden = false; return; }
     $("startOverlay").hidden = true; started = true; $("help").hidden = true;
     inBed = true; target = null; alex.position.set(-3.6, 0.62, -2.2); alex.rotation.set(-Math.PI / 2, 0, 0);
     setLights(true); clockMin = 23 * 60 + 55;
@@ -1616,11 +1636,16 @@ body { background: var(--night); color: var(--ink); font-family: var(--body); ov
     if (act === 5) { calib.fixed = true; startDream(); }
   }
   Array.prototype.forEach.call(document.querySelectorAll("[data-jump]"), function (b) {
-    b.addEventListener("click", function () { var a = parseInt(b.dataset.jump, 10); try { location.hash = "act-" + a; } catch (e) {} jumpTo(a); });
+    b.addEventListener("click", function () { var a = parseInt(b.dataset.jump, 10), want = "#act-" + a; try { if (location.hash === want) jumpTo(a); else location.hash = want; } catch (e) { jumpTo(a); } });
   });
-  function jumpFromHash() { var m = /^#act-([2-5])$/.exec(location.hash || ""); if (m) jumpTo(parseInt(m[1], 10)); }
+  function jumpFromHash() { var m = /^#act-([1-5])$/.exec(location.hash || ""); if (m) jumpTo(parseInt(m[1], 10)); }
   window.addEventListener("hashchange", jumpFromHash);
-  setTimeout(jumpFromHash, 0);
+  $("menuBtn").addEventListener("click", function () {
+    var open = $("menu").hidden; $("menu").hidden = !open; $("menuBtn").setAttribute("aria-expanded", open ? "true" : "false");
+    if (open) $("menu").querySelector("button").focus();
+  });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !$("menu").hidden) { $("menu").hidden = true; $("menuBtn").setAttribute("aria-expanded", "false"); $("menuBtn").focus(); } });
+  later(jumpFromHash, 0);
 
   // ---------- loop ----------
   var clockMin = 23 * 60 + 40, clockAcc = 0;
