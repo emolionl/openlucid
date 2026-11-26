@@ -860,7 +860,7 @@ body { background: var(--night); color: var(--ink); font-family: var(--body); ov
   }
 
   // ---------- act 3: Ines trains you, six signs ----------
-  var TN = 1000, TRATE = 100;
+  var TN = 1000, TRATE = 100, TV_LEFT = 124;
   function tn(a) { return (Math.random() - 0.5) * 2 * a; }
   function tg(x, s) { return Math.exp(-(x * x) / (2 * s * s)); }
   var P2 = Math.PI * 2;
@@ -1111,11 +1111,11 @@ body { background: var(--night); color: var(--ink); font-family: var(--body); ov
     } else if (s.choice) {
       train.chin = ["High", "Low", "Flat"].sort(function () { return Math.random() - 0.5; }); train.chinI = 0; loadChin();
     } else {
-      train.cur = s.gen(); $("tvFb").textContent = "Found 0 of " + train.cur.targets.length + ".";
+      train.cur = composeFull(s.gen(), STEP_STAGE[s.id] || "W"); $("tvFb").textContent = "Found 0 of " + train.cur.targets.length + ".";
     }
   }
   function loadChin() {
-    var lvl = train.chin[train.chinI]; train.cur = genChin(lvl); train.cur.answer = lvl;
+    var lvl = train.chin[train.chinI]; train.cur = composeFull(genChin(lvl), { High: "W", Low: "N2", Flat: "REM" }[lvl]); train.cur.answer = lvl;
     $("tvFb").textContent = "Clip " + (train.chinI + 1) + " of 3: how tense is the chin?";
     var c = $("tvChoices"); c.innerHTML = "";
     ["High", "Low", "Flat"].forEach(function (o, i) {
@@ -1143,7 +1143,7 @@ body { background: var(--night); color: var(--ink); font-family: var(--body); ov
   }
   function trainClick(e) {
     if (mode !== "train" || !train.cur || train.solved || TRAIN[train.i].choice) return;
-    var c = $("tvCanvas"), r = c.getBoundingClientRect(), left = 70, x = e.clientX - r.left;
+    var c = $("tvCanvas"), r = c.getBoundingClientRect(), left = TV_LEFT, x = e.clientX - r.left;
     if (TRAIN[train.i].rows) {
       var nrow = train.cur.chans.length, row = Math.max(0, Math.min(nrow - 1, Math.floor((e.clientY - r.top) / (r.height / nrow)))), q = ROW_Q[train.rq];
       if (q.ans.indexOf(row) >= 0) {
@@ -1156,6 +1156,7 @@ body { background: var(--night); color: var(--ink); font-family: var(--body); ov
       }
       return;
     }
+    if (train.cur.rows) { var rowH2 = r.height / 6, rowC = Math.floor((e.clientY - r.top) / rowH2); if (!train.cur.rows[rowC] || !train.cur.rows[rowC].focus) { $("tvFb").innerHTML = "<span class=\"bad\">Look inside the yellow frame: that is the channel for this sign.</span>"; return; } }
     var t = (x - left) / (r.width - left - 8) * 10;
     if (t < 0 || t > 10) return;
     var hit = -1;
@@ -1171,33 +1172,76 @@ body { background: var(--night); color: var(--ink); font-family: var(--body); ov
     $("tvFb").innerHTML = '<span class="bad">' + (dec ? dec.msg : "Nothing there. Look again.") + "</span>";
   }
   $("tvCanvas").addEventListener("click", trainClick);
+  // ---------- every training trace shows all six channels; the one you learn is framed ----------
+  var ROW_OF = { "F4-M1": 0, "C4-M1": 1, "O2-M1": 2, "E1": 3, "E2": 4, "Chin": 5, "Chin EMG": 5 };
+  var ROW_NAME = ["F4-M1", "C4-M1", "O2-M1", "E1", "E2", "Chin"], ROW_ROLE = ["brain · front", "brain · top", "brain · back", "left eye", "right eye", "chin muscle"];
+  var ROW_COL = ["#e8ecf2", "#e8ecf2", "#e8ecf2", "#7cc4ff", "#7cc4ff", "#ffb36b"];
+  function genBg(stage) {
+    var ch = [[], [], [], [], [], []], ph = Math.random() * 6;
+    for (var i = 0; i < TN; i++) {
+      var t = i / TRATE;
+      for (var k = 0; k < 3; k++) {
+        var v = tn(0.08), p = ph + k * 0.7;
+        if (stage === "W") v += (k === 2 ? 0.6 : 0.25) * Math.sin(P2 * 10 * t + p) + 0.1 * Math.sin(P2 * 21 * t);
+        if (stage === "N2") v += 0.28 * Math.sin(P2 * 5.5 * t + p) + 0.1 * Math.sin(P2 * 3 * t);
+        if (stage === "N3") v += 0.9 * Math.sin(P2 * 0.85 * t + p * 0.4) + 0.4 * Math.sin(P2 * 1.7 * t + 1);
+        if (stage === "REM") v += 0.2 * Math.sin(P2 * 5 * t + p) + 0.12 * Math.sin(P2 * 8 * t);
+        ch[k].push(v);
+      }
+      var eo = stage === "W" ? 0.15 * Math.sin(P2 * 0.6 * t) : (stage === "N3" ? ch[0][i] * 0.35 : 0);
+      ch[3].push(eo + tn(0.04)); ch[4].push((stage === "N3" ? eo : -eo) + tn(0.04));
+      ch[5].push(tn(stage === "W" ? 0.55 : stage === "REM" ? 0.05 : 0.24));
+    }
+    return ch;
+  }
+  var STEP_STAGE = { "Alpha": "W", "Spindle": "N2", "K-complex": "N2", "Slow waves": "N3", "Eye movements": "REM" };
+  function composeFull(cur, stage) {
+    var bg = genBg(stage), rows = bg.map(function (d, k) { return { name: ROW_NAME[k], role: ROW_ROLE[k], data: d, color: ROW_COL[k], focus: false }; });
+    cur.chans.forEach(function (c) { var r = ROW_OF[c.name]; if (r !== undefined) { rows[r].data = c.data; rows[r].focus = true; } });
+    cur.rows = rows; return cur;
+  }
   function drawTrain(dt) {
     if (train.line && train.typed < train.line.length) { train.typed = Math.min(train.line.length, train.typed + dt * 45); $("tvLine").textContent = train.line.slice(0, Math.floor(train.typed)); }
     var c = $("tvCanvas"), g = c.getContext("2d"), w = c.width, h = c.height, d = w / (c.clientWidth || 1);
     g.fillStyle = "#04060a"; g.fillRect(0, 0, w, h);
     if (!train.cur) return;
-    var left = 70 * d, span = w - left - 8 * d, X = function (t) { return left + (t / 10) * span; };
+    var rows = train.cur.rows || train.cur.chans.map(function (ch, k) { return { name: ch.name, role: ROW_ROLE[k] || "", data: ch.data, color: ch.color, focus: false }; });
+    var isRowsStep = TRAIN[train.i] && TRAIN[train.i].rows;
+    var left = TV_LEFT * d, span = w - left - 8 * d, X = function (t) { return left + (t / 10) * span; };
+    var n = rows.length, rowH = h / n;
     g.strokeStyle = "rgba(120,150,200,.10)"; g.lineWidth = 1;
     for (var s = 0; s <= 10; s++) { g.beginPath(); g.moveTo(X(s), 0); g.lineTo(X(s), h); g.stroke(); }
-    train.found.forEach(function (i) { var wv = train.cur.targets[i]; g.fillStyle = "rgba(125,255,154,.16)"; g.fillRect(X(wv[0]), 0, X(wv[1]) - X(wv[0]), h); });
-    if (train.solved) train.cur.targets.forEach(function (wv) { g.strokeStyle = "rgba(125,255,154,.6)"; g.strokeRect(X(wv[0]), 2, X(wv[1]) - X(wv[0]), h - 4); });
-    var n = train.cur.chans.length, rowH = h / n;
-    (train.rowsDone || []).forEach(function (rw) { if (TRAIN[train.i] && TRAIN[train.i].rows) { g.fillStyle = "rgba(125,255,154,.12)"; g.fillRect(0, rw * rowH, w, rowH); } });
-    g.font = (12 * d) + "px IBM Plex Mono, monospace"; g.textBaseline = "middle";
-    train.cur.chans.forEach(function (ch, i) {
-      var y0 = rowH * (i + 0.5), sc = rowH * (n > 1 ? 0.3 : 0.32);
-      if (train.cur.band) {
-        g.setLineDash([6 * d, 6 * d]); g.strokeStyle = "rgba(255,179,107,.7)";
+    g.strokeStyle = "rgba(120,150,200,.18)"; [3, 5].forEach(function (b) { if (n === 6) { g.beginPath(); g.moveTo(0, b * rowH); g.lineTo(w, b * rowH); g.stroke(); } });
+    (train.rowsDone || []).forEach(function (rw) { if (isRowsStep) { g.fillStyle = "rgba(125,255,154,.12)"; g.fillRect(0, rw * rowH, w, rowH); } });
+    var focusRows = [];
+    rows.forEach(function (r, i) { if (r.focus) focusRows.push(i); });
+    var y0f = focusRows.length ? focusRows[0] * rowH : 0, y1f = focusRows.length ? (focusRows[focusRows.length - 1] + 1) * rowH : 0;
+    if (focusRows.length) {
+      train.found.forEach(function (i) { var wv = train.cur.targets[i]; g.fillStyle = "rgba(125,255,154,.18)"; g.fillRect(X(wv[0]), y0f, X(wv[1]) - X(wv[0]), y1f - y0f); });
+      if (train.solved) train.cur.targets.forEach(function (wv) { g.strokeStyle = "rgba(125,255,154,.7)"; g.lineWidth = 1.5 * d; g.strokeRect(X(wv[0]), y0f + 3 * d, X(wv[1]) - X(wv[0]), y1f - y0f - 6 * d); });
+    }
+    g.textBaseline = "middle";
+    rows.forEach(function (r, i) {
+      var y0 = rowH * (i + 0.5), sc = rowH * 0.3, dim = focusRows.length && !r.focus;
+      g.globalAlpha = dim ? 0.28 : 1;
+      if (r.focus && train.cur.band) {
+        g.setLineDash([6 * d, 6 * d]); g.strokeStyle = "rgba(255,179,107,.8)"; g.lineWidth = 1;
         [-1, 1].forEach(function (sg) { g.beginPath(); g.moveTo(left, y0 - sg * train.cur.band * sc); g.lineTo(w, y0 - sg * train.cur.band * sc); g.stroke(); });
-        g.setLineDash([]); g.fillStyle = "#ffb36b"; g.fillText("75 µV band", left + 6 * d, y0 - train.cur.band * sc - 10 * d);
+        g.setLineDash([]); g.fillStyle = "#ffb36b"; g.font = (11 * d) + "px IBM Plex Mono, monospace"; g.fillText("75 µV band", left + 6 * d, y0 - train.cur.band * sc - 10 * d);
       }
-      g.fillStyle = "#8a94a6"; g.fillText(ch.name, 8 * d, y0);
-      g.strokeStyle = ch.color; g.lineWidth = 1.4 * d; g.beginPath();
-      for (var j = 0; j < ch.data.length; j++) { var px = left + (j / TN) * span, py = y0 - ch.data[j] * sc; if (j) g.lineTo(px, py); else g.moveTo(px, py); }
-      g.stroke();
+      g.font = "600 " + (12 * d) + "px IBM Plex Mono, monospace"; g.fillStyle = r.color; g.fillText(r.name, 10 * d, y0 - 8 * d);
+      g.font = (10.5 * d) + "px IBM Plex Mono, monospace"; g.fillStyle = "#8a94a6"; g.fillText(r.role, 10 * d, y0 + 8 * d);
+      g.strokeStyle = r.color; g.lineWidth = (r.focus ? 1.6 : 1.1) * d; g.beginPath();
+      for (var j = 0; j < r.data.length; j++) { var px = left + (j / TN) * span, py = y0 - r.data[j] * sc; if (j) g.lineTo(px, py); else g.moveTo(px, py); }
+      g.stroke(); g.globalAlpha = 1;
     });
-    if (train.miss && train.miss.life > 0) { train.miss.life -= dt; g.strokeStyle = "rgba(255,90,78," + Math.max(0, train.miss.life) + ")"; g.lineWidth = 2 * d; g.beginPath(); g.moveTo(X(train.miss.t), 0); g.lineTo(X(train.miss.t), h); g.stroke(); }
-    g.fillStyle = "#8a94a6"; g.textBaseline = "alphabetic"; g.fillText("10 s · 1 s per division", left, h - 6 * d);
+    if (focusRows.length) {
+      g.strokeStyle = "#ffd66b"; g.lineWidth = 2 * d; g.setLineDash([]);
+      var rr = 8 * d, bx = 4 * d, by = y0f + 2 * d, bw = w - 8 * d, bh = y1f - y0f - 4 * d;
+      g.beginPath(); g.moveTo(bx + rr, by); g.lineTo(bx + bw - rr, by); g.quadraticCurveTo(bx + bw, by, bx + bw, by + rr); g.lineTo(bx + bw, by + bh - rr); g.quadraticCurveTo(bx + bw, by + bh, bx + bw - rr, by + bh); g.lineTo(bx + rr, by + bh); g.quadraticCurveTo(bx, by + bh, bx, by + bh - rr); g.lineTo(bx, by + rr); g.quadraticCurveTo(bx, by, bx + rr, by); g.stroke();
+    }
+    if (train.miss && train.miss.life > 0) { train.miss.life -= dt; g.strokeStyle = "rgba(255,90,78," + Math.max(0, train.miss.life) + ")"; g.lineWidth = 2 * d; g.beginPath(); g.moveTo(X(train.miss.t), y0f || 0); g.lineTo(X(train.miss.t), y1f || h); g.stroke(); }
+    g.fillStyle = "#8a94a6"; g.font = (11 * d) + "px IBM Plex Mono, monospace"; g.textBaseline = "alphabetic"; g.fillText("10 s · 1 s per division", left, h - 6 * d);
   }
   $("rulesClose").addEventListener("click", function () {
     $("rules").hidden = true;
