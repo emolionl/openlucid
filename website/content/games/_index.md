@@ -11,7 +11,7 @@ Interactive ways to learn the science behind OpenLucid, built to play, not just 
 
 Drive a rover across an exploded 3D brain, reseat a drifting electrode, and read a live EEG/EOG/EMG trace — including the exact "real event or artifact?" call OpenLucid's cueing engine has to make every few minutes, all night. Free, no signup. Read the [science behind the call](/research/reading-a-sleep-trace-real-event-or-artifact/) afterward.
 
-### [The Last Night →](/games/the-last-night/) <small>prototype</small>
+### [The Last Night →](/games/the-last-night/) (prototype)
 
 Night 14 of 14 in a sleep lab. Walk around as Alex, a study volunteer, talk to Ines, the night technician, and look at the real equipment of an overnight sleep study: the headbox, the infrared camera and the live polysomnography screens. Coming next: the bio-calibration before lights out, then the night itself. Ines and Alex are fictional; the lab follows how real sleep studies work.
 
