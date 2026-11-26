@@ -86,7 +86,7 @@ body { background: var(--night); color: var(--ink); font-family: var(--body); ov
 .fix-bar .warn { color: var(--alarm); }
 .bar { height: 8px; border-radius: 99px; background: rgba(255,255,255,.08); overflow: hidden; }
 .bar i { display: block; height: 100%; width: 0; background: var(--ir); }
-.night-view { position: fixed; inset: 0; background: #04060a; display: grid; grid-template-rows: auto 1fr auto auto; gap: 8px;
+.night-view { position: fixed; inset: 0; background: #04060a; display: grid; grid-template-rows: auto 1fr auto auto auto; gap: 8px;
   padding: calc(env(safe-area-inset-top, 0px) + 12px) max(16px, env(safe-area-inset-right, 0px)) calc(env(safe-area-inset-bottom, 0px) + 12px) max(16px, env(safe-area-inset-left, 0px)); }
 .nv-head { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; flex-wrap: wrap; }
 .nv-notes { flex: 1 1 320px; min-width: 0; }
@@ -103,7 +103,9 @@ body { background: var(--night); color: var(--ink); font-family: var(--body); ov
 .stg:disabled { opacity: .45; cursor: default; }
 .fb { font: 400 .8rem var(--mono); color: var(--dim); min-height: 1.2em; flex: 1 1 260px; min-width: 0; }
 .fb .good { color: var(--ir); } .fb .bad { color: var(--alarm); }
-.nv-hyp { height: 54px; width: 100%; display: block; }
+.nv-hyp { height: 84px; width: 100%; display: block; }
+.nv-hint { font: 400 .82rem var(--body); color: #f4e3a8; background: rgba(255,214,107,.08); border: 1px solid rgba(255,214,107,.35); border-radius: 10px; padding: 7px 10px; }
+.nv-hint b { color: #ffd66b; font-family: var(--mono); font-weight: 500; }
 .big40 { font-family: var(--display); font-weight: 700; letter-spacing: .06em; font-size: 1.2rem; color: #06110a; background: var(--ir); border: 0; border-radius: 999px; padding: 10px 22px; cursor: pointer; box-shadow: 0 0 26px rgba(125,255,154,.45); }
 .decision { position: fixed; inset: 0; display: grid; place-items: center; background: rgba(4,6,10,.72); padding: 16px max(16px, env(safe-area-inset-right, 0px)) 16px max(16px, env(safe-area-inset-left, 0px)); }
 .decision .card h2 { font-family: var(--display); text-transform: uppercase; letter-spacing: .04em; margin: 0; font-size: 1.5rem; color: var(--alarm); }
@@ -185,6 +187,7 @@ body { background: var(--night); color: var(--ink); font-family: var(--body); ov
     <div class="nv-meta"><b id="nvClock">00:01</b><span id="nvPage">page 1</span><br><span id="nvAcc">scored 0 of 0 right</span></div>
   </div>
   <canvas class="psg-big" id="nightPsg" aria-label="A 30-second page of the overnight recording"></canvas>
+  <div class="nv-hint" id="nvHint" hidden></div>
   <div class="nv-score">
     <div class="stages" id="stages">
       <button class="stg" type="button" data-s="W"><small>1</small>W</button>
@@ -817,6 +820,14 @@ body { background: var(--night); color: var(--ink); font-family: var(--body); ov
     REM: "REM: low, mixed EEG almost like wake, plus rapid eye movements and a flat chin."
   };
   var STAGE_Y = { W: 0, REM: 1, N1: 2, N2: 3, N3: 4 };
+  // The first time a stage appears, Ines points at the rows to check, as a question, without giving the answer.
+  var NIGHT_HINT = {
+    W: { rows: [2, 3, 4, 5], text: "First page. Check the highlighted rows. <b>O2</b> (back of the head): a steady rhythm of about ten waves per second? <b>E1/E2</b>: both jumping the same way, like blinks? <b>Chin</b>: busy or quiet?" },
+    N1: { rows: [2, 3, 4], text: "Something changed. Is the steady rhythm on <b>O2</b> still there? And <b>E1/E2</b>: do they drift slowly, in opposite directions?" },
+    N2: { rows: [0, 1], text: "Scan <b>F4</b> and <b>C4</b> for a short burst of fast waves, or one big sharp wave. Find one, and you know the stage." },
+    N3: { rows: [0, 1, 2], text: "Look at the size of the waves on <b>F4</b>. Big and slow, filling much of the page?" },
+    REM: { rows: [3, 4, 5], text: "Look at <b>E1/E2</b>: fast jumps in opposite directions? And the <b>chin</b>: compare it to the first page." }
+  };
   var night = null, PN = 3000;
   function startNight() {
     mode = "nightcard"; night = { seq: NIGHT_SEQ.slice(), i: -1, page: null, reveal: 0, locked: true, right: 0, total: 0, rem: 0, backup: false,
@@ -885,6 +896,34 @@ body { background: var(--night); color: var(--ink); font-family: var(--body); ov
       targets: ts.map(function (s) { return [s - 0.15, s + 0.6]; }),
       decoys: [{ w: [blink - 0.3, blink + 0.3], msg: "E1 and E2 moved in the same direction. That's a blink or brain activity, not the eyes moving." }] };
   }
+  function genFullPage() {
+    var ch = [[], [], [], [], [], []], b0 = 2.2 + Math.random() * 0.6, b1 = 6.4 + Math.random() * 0.8;
+    for (var i = 0; i < TN; i++) {
+      var t = i / TRATE, bl = 1.4 * tg(t - b0, 0.1) + 1.4 * tg(t - b1, 0.1);
+      ch[0].push(0.22 * Math.sin(P2 * 10 * t) + 0.12 * Math.sin(P2 * 21 * t) + tn(0.1));
+      ch[1].push(0.3 * Math.sin(P2 * 10 * t + 1) + 0.1 * Math.sin(P2 * 19 * t) + tn(0.1));
+      ch[2].push(0.75 * Math.sin(P2 * 10 * t + 2) + tn(0.08));
+      ch[3].push(bl + 0.12 * Math.sin(P2 * 0.6 * t) + tn(0.04));
+      ch[4].push(bl * 0.9 - 0.12 * Math.sin(P2 * 0.6 * t) + tn(0.04));
+      ch[5].push(tn(0.55));
+    }
+    var nm = ["F4-M1", "C4-M1", "O2-M1", "E1", "E2", "Chin"], col = ["#e8ecf2", "#e8ecf2", "#e8ecf2", "#7cc4ff", "#7cc4ff", "#ffb36b"];
+    return { chans: ch.map(function (d, k) { return { name: nm[k], data: d, color: col[k] }; }), targets: [], decoys: [] };
+  }
+  var ROW_Q = [
+    { q: "Click the row where alpha lives.", ans: [2], on: ["O2", "M1"], yaw: Math.PI * 0.88, ok: "O2, the back of the head. That steady rhythm is alpha.",
+      where: "<b>O2</b>, back of the head, over the visual cortex." },
+    { q: "Now click a row that shows the blinks.", ans: [3, 4], on: ["E1", "E2", "M2"], yaw: 0, ok: "E1 and E2 jump up together: blinks. When the eyes move sideways, they go opposite ways instead.",
+      where: "<b>E1</b> and <b>E2</b>, beside the eyes." },
+    { q: "Which row is a muscle, not the brain?", ans: [5], on: ["Chin"], yaw: 0.55, pitch: -0.3, ok: "The chin. Busy here, because Alex is awake.",
+      where: "<b>Chin EMG</b>, on the chin muscle." },
+    { q: "Last one: click a row from the front or the top of the head.", ans: [0, 1], on: ["F4", "C4", "M1"], yaw: 0.8, ok: "F4 and C4. Spindles, K-complexes and slow waves show up best here, later in the night.",
+      where: "<b>F4</b> on the forehead, <b>C4</b> on top of the head." }
+  ];
+  function askRow() {
+    var q = ROW_Q[train.rq]; $("tvLook").innerHTML = "<b>Question " + (train.rq + 1) + " of " + ROW_Q.length + ":</b> " + q.q;
+    head3d.focus(q.on, q.yaw, q.pitch, null); $("tvWhere").innerHTML = q.where;
+  }
   function genChin(level) {
     var amp = { High: 0.75, Low: 0.25, Flat: 0.04 }[level], d = [];
     for (var i = 0; i < TN; i++) d.push(tn(amp));
@@ -908,7 +947,10 @@ body { background: var(--night); color: var(--ink); font-family: var(--body); ov
       done: "When slow waves like these fill at least a fifth of the page, it's N3, deep sleep." },
     { id: "Eye movements", line: "Rapid eye movements. When the eyes move, E1 and E2 jump in opposite directions. Find them. And don't fall for the blink.",
       look: "<b>Look for:</b> sharp jumps where E1 goes one way and E2 the other. Click each one.", gen: genRem,
-      done: "Rapid eye movements, a flat chin and low, mixed EEG together: that's REM." }
+      done: "Rapid eye movements, a flat chin and low, mixed EEG together: that's REM." },
+    { id: "Full page", line: "Now all six rows together, the way you'll see them tonight. Three rows of brain, two of eyes, one of muscle. Show me you can find your way.",
+      look: "", gen: genFullPage, rows: true,
+      done: "Put together: alpha on O2, blinks on E1 and E2, a busy chin. That's an awake page, the first page of every night. Tonight you'll read all six rows at once." }
   ];
   // ---------- 3D head: where each signal comes from ----------
   var head3d = (function () {
@@ -1041,7 +1083,10 @@ body { background: var(--night); color: var(--ink); font-family: var(--body); ov
     }
     trainSay(s.line); $("tvLook").innerHTML = s.look;
     var wh = WHERE[s.id]; if (wh) { head3d.focus(wh.on, wh.yaw, wh.pitch, wh.cortex); $("tvWhere").innerHTML = wh.text; }
-    if (s.choice) {
+    if (s.rows) {
+      train.cur = s.gen(); train.rq = 0; train.rowsDone = []; askRow();
+      $("tvFb").textContent = "Click directly on a row.";
+    } else if (s.choice) {
       train.chin = ["High", "Low", "Flat"].sort(function () { return Math.random() - 0.5; }); train.chinI = 0; loadChin();
     } else {
       train.cur = s.gen(); $("tvFb").textContent = "Found 0 of " + train.cur.targets.length + ".";
@@ -1077,6 +1122,18 @@ body { background: var(--night); color: var(--ink); font-family: var(--body); ov
   function trainClick(e) {
     if (mode !== "train" || !train.cur || train.solved || TRAIN[train.i].choice) return;
     var c = $("tvCanvas"), r = c.getBoundingClientRect(), left = 70, x = e.clientX - r.left;
+    if (TRAIN[train.i].rows) {
+      var nrow = train.cur.chans.length, row = Math.max(0, Math.min(nrow - 1, Math.floor((e.clientY - r.top) / (r.height / nrow)))), q = ROW_Q[train.rq];
+      if (q.ans.indexOf(row) >= 0) {
+        q.ans.forEach(function (a) { if (train.rowsDone.indexOf(a) < 0) train.rowsDone.push(a); });
+        $("tvFb").innerHTML = '<span class="good">Yes.</span> ' + q.ok;
+        train.rq++;
+        if (train.rq >= ROW_Q.length) setTimeout(finishSign, 1600); else setTimeout(askRow, 300);
+      } else {
+        $("tvFb").innerHTML = '<span class="bad">Not that one.</span> That row is ' + train.cur.chans[row].name + ".";
+      }
+      return;
+    }
     var t = (x - left) / (r.width - left - 8) * 10;
     if (t < 0 || t > 10) return;
     var hit = -1;
@@ -1103,6 +1160,7 @@ body { background: var(--night); color: var(--ink); font-family: var(--body); ov
     train.found.forEach(function (i) { var wv = train.cur.targets[i]; g.fillStyle = "rgba(125,255,154,.16)"; g.fillRect(X(wv[0]), 0, X(wv[1]) - X(wv[0]), h); });
     if (train.solved) train.cur.targets.forEach(function (wv) { g.strokeStyle = "rgba(125,255,154,.6)"; g.strokeRect(X(wv[0]), 2, X(wv[1]) - X(wv[0]), h - 4); });
     var n = train.cur.chans.length, rowH = h / n;
+    (train.rowsDone || []).forEach(function (rw) { if (TRAIN[train.i] && TRAIN[train.i].rows) { g.fillStyle = "rgba(125,255,154,.12)"; g.fillRect(0, rw * rowH, w, rowH); } });
     g.font = (12 * d) + "px IBM Plex Mono, monospace"; g.textBaseline = "middle";
     train.cur.chans.forEach(function (ch, i) {
       var y0 = rowH * (i + 0.5), sc = rowH * (n > 1 ? 0.3 : 0.32);
@@ -1146,6 +1204,12 @@ body { background: var(--night); color: var(--ink); font-family: var(--body); ov
     $("nvPage").textContent = "page " + (night.i + 1) + " · 30 s";
     $("nvFb").textContent = night.i === 0 ? "Score this 30-second page: which stage is Alex in? Keys 1–5." : "Which stage?";
     setStageButtons(true);
+    night.seen = night.seen || {};
+    var hint = NIGHT_HINT[p.s];
+    if (!night.seen[p.s] && hint) {
+      night.seen[p.s] = true; night.hintRows = hint.rows;
+      $("nvHint").innerHTML = "<b>Ines:</b> " + hint.text; $("nvHint").hidden = false;
+    } else { night.hintRows = []; $("nvHint").hidden = true; }
     if (p.event && !night.decided[p.event]) setTimeout(function () { showDecision(p.event); }, 1800);
   }
   function setStageButtons(on) { Array.prototype.forEach.call(document.querySelectorAll("#stages .stg[data-s]"), function (b) { b.disabled = !on; }); }
@@ -1189,24 +1253,32 @@ body { background: var(--night); color: var(--ink); font-family: var(--body); ov
     night.reveal = Math.min(1, night.reveal + dt / 2.2);
     var c = $("nightPsg"), g = c.getContext("2d"), w = c.width, h = c.height, d = w / (c.clientWidth || 1);
     g.fillStyle = "#04060a"; g.fillRect(0, 0, w, h);
-    var left = 74 * d, rowH = h / 6, names = [night.backup ? "F3-M2" : "F4-M1", "C4-M1", "O2-M1", "E1", "E2", "Chin"];
-    g.strokeStyle = "rgba(120,150,200,.10)"; g.lineWidth = 1;
+    var left = 128 * d, rowH = h / 6, names = [night.backup ? "F3-M2" : "F4-M1", "C4-M1", "O2-M1", "E1", "E2", "Chin"];
+    var ROLE = [night.backup ? "brain · front (spare)" : "brain · front", "brain · top", "brain · back", "left eye", "right eye", "chin muscle"];
+    var GROUP = ["#e8ecf2", "#e8ecf2", "#e8ecf2", "#7cc4ff", "#7cc4ff", "#ffb36b"];
+    (night.hintRows || []).forEach(function (r) { g.fillStyle = "rgba(255,214,107,.09)"; g.fillRect(0, r * rowH, w, rowH); g.fillStyle = "#ffd66b"; g.fillRect(0, r * rowH + 4 * d, 3 * d, rowH - 8 * d); });
+    for (var gi = 0; gi < 6; gi++) { g.fillStyle = GROUP[gi]; g.globalAlpha = 0.6; g.fillRect(6 * d, gi * rowH + rowH * 0.25, 2 * d, rowH * 0.5); g.globalAlpha = 1; }
+    g.strokeStyle = "rgba(120,150,200,.18)"; g.lineWidth = 1;
+    [3, 5].forEach(function (b) { g.beginPath(); g.moveTo(0, b * rowH); g.lineTo(w, b * rowH); g.stroke(); });
+    g.strokeStyle = "rgba(120,150,200,.10)";
     for (var s = 0; s <= 6; s++) { var x = left + (s / 6) * (w - left - 8 * d); g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); }
-    g.font = (12 * d) + "px IBM Plex Mono, monospace"; g.textBaseline = "middle";
+    g.textBaseline = "middle";
     var shown = Math.floor(PN * night.reveal);
     names.forEach(function (name, i) {
       var y0 = rowH * (i + 0.5), bad = i === 0 && night.loose && !night.backup;
-      g.fillStyle = bad ? "#ff5a4e" : (i === 0 && night.backup ? "#7dff9a" : "#8a94a6"); g.fillText(name, 8 * d, y0);
+      g.font = "600 " + (12 * d) + "px IBM Plex Mono, monospace";
+      g.fillStyle = bad ? "#ff5a4e" : (i === 0 && night.backup ? "#7dff9a" : GROUP[i]); g.fillText(name, 14 * d, y0 - 8 * d);
+      g.font = (10.5 * d) + "px IBM Plex Mono, monospace"; g.fillStyle = "#8a94a6"; g.fillText(ROLE[i], 14 * d, y0 + 8 * d);
       g.strokeStyle = bad ? "#ff5a4e" : (i < 3 ? "#e8ecf2" : (i < 5 ? "#7cc4ff" : "#ffb36b")); g.lineWidth = 1.1 * d; g.beginPath();
       var arr = night.page[i];
       for (var j = 0; j < shown; j += 2) { var px = left + (j / PN) * (w - left - 8 * d), py = y0 - arr[j] * rowH * 0.27; if (j) g.lineTo(px, py); else g.moveTo(px, py); }
       g.stroke();
     });
-    g.fillStyle = "#8a94a6"; g.textBaseline = "alphabetic"; g.fillText("30 s page · 5 s per division", left, h - 6 * d);
+    g.font = (11 * d) + "px IBM Plex Mono, monospace"; g.fillStyle = "#8a94a6"; g.textBaseline = "alphabetic"; g.fillText("30 s page · 5 s per division", left, h - 6 * d);
     // hypnogram
     var hc = $("nightHyp"), hg = hc.getContext("2d"), hw = hc.width, hh = hc.height, hd = hw / (hc.clientWidth || 1);
-    hg.clearRect(0, 0, hw, hh); hg.font = (10 * hd) + "px IBM Plex Mono, monospace"; hg.textBaseline = "middle";
-    var top = 6 * hd, row = (hh - 12 * hd) / 4, x0 = 40 * hd, span = hw - x0 - 6 * hd, total = 24;
+    hg.clearRect(0, 0, hw, hh); hg.font = (12 * hd) + "px IBM Plex Mono, monospace"; hg.textBaseline = "middle";
+    var top = 9 * hd, row = (hh - 18 * hd) / 4, x0 = 52 * hd, span = hw - x0 - 6 * hd, total = 24;
     ["W", "REM", "N1", "N2", "N3"].forEach(function (sn, i) { var y = top + i * row; hg.fillStyle = "#8a94a6"; hg.fillText(sn, 0, y); hg.strokeStyle = "rgba(120,150,200,.12)"; hg.beginPath(); hg.moveTo(x0, y); hg.lineTo(hw, y); hg.stroke(); });
     night.hyp.forEach(function (e, i) {
       var x = x0 + (i / total) * span, wd = span / total - 2 * hd;
