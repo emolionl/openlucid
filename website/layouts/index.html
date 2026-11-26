@@ -251,7 +251,7 @@
     <p class="section-lede reveal">Every step, including the wrong turns, written for people who are new to all of this.</p>
     <div class="link-cards">
       {{ with site.GetPage "/journey" }}
-        {{ range first 2 .Pages.ByDate.Reverse }}
+        {{ range first 2 (where (where .Pages "Params.unlisted" "ne" true) "Params.review" "ne" "draft").ByDate.Reverse }}
         <a class="link-card reveal" href="{{ .RelPermalink }}">
           <div class="kicker">Journey · {{ .Date.Format "2 Jan 2006" }}</div>
           <h3>{{ .Title }}</h3>

@@ -16,7 +16,7 @@
     {{/* On GitHub the journey's README lists the days in a table; here a zigzag timeline with the
          conclusions does that job, so the overview alone tells the story. */}}
     <ol class="zig-timeline">
-      {{ range .Pages.ByDate.Reverse }}
+      {{ range (where (where .Pages "Params.unlisted" "ne" true) "Params.review" "ne" "draft").ByDate.Reverse }}
       <li class="zig-item">
         <span class="zig-dot" aria-hidden="true"></span>
         <a class="zig-card" href="{{ .RelPermalink }}">
@@ -38,8 +38,9 @@
   {{ else }}
     <div class="prose">{{ .Content }}</div>
     <div class="list-cards">
-      {{ $pages := .Pages }}
-      {{ if eq .Section "videos" }}{{ $pages = .Pages.Reverse }}{{ end }}
+      {{/* Pages that are unlisted, or whose review is still a draft, stay out of the list. */}}
+      {{ $pages := where (where .Pages "Params.unlisted" "ne" true) "Params.review" "ne" "draft" }}
+      {{ if eq .Section "videos" }}{{ $pages = $pages.Reverse }}{{ end }}
       {{ range $pages }}
       <a class="link-card" href="{{ .RelPermalink }}">
         {{ with .Params.status }}<div class="kicker">{{ . }}</div>{{ end }}

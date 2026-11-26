@@ -1174,6 +1174,18 @@ mark.doc-claim-mark { background: rgba(140, 152, 255, 0.28); color: inherit; bor
 .verify-callout.unverified .verify-more { color: #ff9e9e; }
 .verify-callout.verified { background: rgba(127, 216, 166, 0.09); border-color: rgba(127, 216, 166, 0.5); color: #d4f5e2; }
 .verify-callout.verified .verify-icon { background: #7fd8a6; color: #0b2a1a; }
+.verify-callout.verified .verify-more { color: #9fe6bd; }
+.verify-callout.partly { background: rgba(240, 196, 104, 0.09); border-color: rgba(240, 196, 104, 0.5); color: #f6e2b6; }
+.verify-callout.partly .verify-icon { background: var(--moonlight); color: #2a1e05; }
+.verify-callout.partly .verify-more { color: var(--moonlight); }
+.verify-claims { margin: 4px 0 12px; padding-left: 22px; display: grid; gap: 8px; }
+.verify-claim { padding-left: 2px; }
+.verify-claim-quote { display: block; color: var(--text); }
+.verify-claim-meta { display: block; color: var(--muted); font-size: 0.86rem; }
+.verify-claim-meta a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+.verify-outcome { font-weight: 650; color: var(--moonlight); }
+.verify-claim.o-agents-agree .verify-outcome, .verify-claim.o-human-supported .verify-outcome { color: #7fd8a6; }
+.verify-claim.o-human-not-supported .verify-outcome { color: #ff8f8f; }
 @media (max-width: 600px) { .verify-callout-body { padding-left: 16px; } }
 
 /* ---------- The course overview: one night (layouts/course/list.html) ---------- */
@@ -1200,7 +1212,7 @@ mark.doc-claim-mark { background: rgba(140, 152, 255, 0.28); color: inherit; bor
 .course-legend .muted { margin-left: 6px; }
 .course-legend .muted:first-child { margin-left: 0; }
 
-.course-tag, .course-status, .course-format, .course-unverified { display: inline-flex; align-items: center; padding: 2px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 600; line-height: 1.6; white-space: nowrap; }
+.course-tag, .course-status, .course-format, .course-unverified, .course-verified, .course-partly { display: inline-flex; align-items: center; padding: 2px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 600; line-height: 1.6; white-space: nowrap; }
 .course-tag.t-neuro { background: rgba(140, 152, 255, 0.16); color: #aeb6ff; }
 .course-tag.t-signal { background: rgba(240, 196, 104, 0.14); color: var(--moonlight); }
 .course-tag.t-data { background: rgba(102, 214, 200, 0.14); color: #7fe0d3; }
@@ -1210,6 +1222,8 @@ mark.doc-claim-mark { background: rgba(140, 152, 255, 0.28); color: inherit; bor
 .course-status.s-research { background: rgba(140, 152, 255, 0.12); color: var(--lavender); }
 .course-status.s-planned { background: rgba(164, 169, 200, 0.12); color: var(--muted); }
 .course-unverified { background: rgba(255, 110, 110, 0.14); color: #ff8f8f; border: 1px solid rgba(255, 110, 110, 0.45); }
+.course-verified { background: rgba(127, 216, 166, 0.14); color: #7fd8a6; border: 1px solid rgba(127, 216, 166, 0.45); }
+.course-partly { background: rgba(240, 196, 104, 0.12); color: var(--moonlight); border: 1px solid rgba(240, 196, 104, 0.45); }
 
 .course-parts { display: grid; gap: 44px; }
 .course-part-head { display: grid; grid-template-columns: auto 1fr; column-gap: 16px; align-items: baseline; margin-bottom: 16px; }

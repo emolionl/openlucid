@@ -14,6 +14,8 @@ const routes = [
   { path: "/users", name: "users", component: () => import("./views/Users.vue"), meta: { roles: ["admin"] } },
   { path: "/documents", name: "documents", component: () => import("./views/Documents.vue"), meta: { roles: [...STAFF, "reviewer"] } },
   { path: "/documents/:id/review", name: "document-review", component: () => import("./views/ReviewDocument.vue"), meta: { roles: [...STAFF, "reviewer"] } },
+  // A website page (Hugo), e.g. /pages/review/course/09-how-a-computer-recognises-a-sleep-stage
+  { path: "/pages/review/:ref(.*)", name: "page-review", component: () => import("./views/ReviewDocument.vue"), meta: { roles: [...STAFF, "reviewer"] } },
   { path: "/documents/new", name: "document-new", component: () => import("./views/DocumentEditor.vue"), meta: { roles: STAFF } },
   { path: "/documents/:id/edit", name: "document-edit", component: () => import("./views/DocumentEditor.vue"), meta: { roles: STAFF } },
   { path: "/mine", name: "mine", component: () => import("./views/MyAnswers.vue") },

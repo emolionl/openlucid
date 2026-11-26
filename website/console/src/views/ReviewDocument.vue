@@ -4,20 +4,26 @@ import { useRoute } from "vue-router";
 import { doc, getDoc, getDocs, setDoc, addDoc, updateDoc, collection, serverTimestamp, deleteField, runTransaction } from "firebase/firestore";
 import { db } from "../firebase";
 import { session, canSignOff, isAdmin } from "../session";
-import { when, docLink } from "../lib/format";
+import { when, docLink, loadReviewPages, SITE } from "../lib/format";
 import * as V from "../../../assets/js/verification.js";
 import { marked } from "marked";
 
-// Review one document: list the claims and their sources, see what the agents found, and sign off
-// what you checked yourself. Everything shown on the public page's labels comes from here
+// Review one document or website page: list the claims and their sources, see what the agents found,
+// and sign off what you checked yourself. Everything shown on the public page's labels comes from here
 // (rules: firestore.rules -> reviews; logic: assets/js/verification.js).
+//   /documents/:id/review    a working document (documents/<id>), its label is live on /d/
+//   /pages/review/:ref       a website page (Hugo), its text from /review-pages.json; its label is
+//                            written into the HTML when the website is next built (scripts/build-site.mjs)
 const route = useRoute();
+const isPage = route.name === "page-review";
 const docId = route.params.id;
-const rid = V.reviewIdForDocument(docId);
+const pageRef = String(route.params.ref || "").replace(/^\/+|\/+$/g, "");
+const rid = isPage ? V.reviewIdForPage(pageRef) : V.reviewIdForDocument(docId);
 
 const loading = ref(true);
 const problem = ref("");
-const document = ref(null);
+// What is reviewed: { title, kind, ref, body (Markdown, what the hash is of), plain (text readers see), publicUrl, hidden }
+const target = ref(null);
 const review = ref(null);
 const claims = ref([]);
 const checks = ref({});
@@ -41,22 +47,22 @@ async function load({ quiet = false } = {}) {
   if (!quiet) loading.value = true;
   problem.value = "";
   try {
-    const [d, r, c, h, me] = await Promise.all([
-      getDoc(doc(db, "documents", docId)),
+    const [t, r, c, h, me] = await Promise.all([
+      loadTarget(),
       getDoc(doc(db, "reviews", rid)),
       getDocs(collection(db, "reviews", rid, "claims")),
       getDocs(collection(db, "reviews", rid, "humanReviews")),
       getDoc(doc(db, "users", session.user.uid)),
     ]);
-    if (!d.exists()) { problem.value = "This document doesn't exist."; return; }
-    document.value = { id: d.id, ...d.data() };
+    if (!t) { problem.value = isPage ? "This page isn't on the website, or it has no verification label." : "This document doesn't exist."; return; }
+    target.value = t;
     review.value = r.exists() ? r.data() : null;
     claims.value = c.docs.map((x) => ({ id: x.id, ...x.data() })).sort((a, b) => (a.order || 0) - (b.order || 0));
     humanReviews.value = h.docs.map((x) => ({ id: x.id, ...x.data() })).sort((a, b) => V.millis(b.createdAt) - V.millis(a.createdAt));
     myName.value = me.exists() ? me.data().displayName || "" : "";
     const all = await Promise.all(claims.value.map((x) => getDocs(collection(db, "reviews", rid, "claims", x.id, "checks"))));
     checks.value = Object.fromEntries(claims.value.map((x, i) => [x.id, all[i].docs.map((y) => ({ id: y.id, ...y.data() }))]));
-    hash.value = await V.contentHash(document.value.body || "");
+    hash.value = await V.contentHash(target.value.body || "");
     // Verdicts typed for claims that are gone or changed since must not be submitted.
     const active = new Set(claims.value.filter((x) => x.state !== "removed").map((x) => x.id));
     for (const id of Object.keys(form.verdicts)) if (!active.has(id)) delete form.verdicts[id];
@@ -68,17 +74,21 @@ async function load({ quiet = false } = {}) {
   }
 }
 
+async function loadTarget() {
+  if (isPage) {
+    const p = (await loadReviewPages()).find((x) => x.ref === pageRef);
+    return p ? { title: p.title, kind: "page", ref: p.ref, body: p.body, plain: p.plain, publicUrl: `${SITE}${p.url}`, hidden: p.review === "draft" } : null;
+  }
+  const d = await getDoc(doc(db, "documents", docId));
+  return d.exists() ? { title: d.data().title, kind: "document", ref: `documents/${docId}`, body: d.data().body || "", plain: null, publicUrl: docLink(docId), hidden: false } : null;
+}
+
+const reviewDocFields = (status) => ({ title: target.value.title, kind: target.value.kind, ref: target.value.ref, status, updatedAt: serverTimestamp(), updatedBy: session.user.uid });
+
 // ---- Status ----
 
 async function saveReviewDoc(nextStatus) {
-  await setDoc(doc(db, "reviews", rid), {
-    title: document.value.title,
-    kind: "document",
-    ref: `documents/${docId}`,
-    status: nextStatus,
-    updatedAt: serverTimestamp(),
-    updatedBy: session.user.uid,
-  });
+  await setDoc(doc(db, "reviews", rid), reviewDocFields(nextStatus));
   review.value = { ...(review.value || {}), status: nextStatus };
 }
 
@@ -89,7 +99,7 @@ async function ensureReviewDoc() {
   await runTransaction(db, async (t) => {
     const snap = await t.get(ref);
     if (snap.exists()) return;
-    t.set(ref, { title: document.value.title, kind: "document", ref: `documents/${docId}`, status: "draft", updatedAt: serverTimestamp(), updatedBy: session.user.uid });
+    t.set(ref, reviewDocFields("draft"));
   });
 }
 
@@ -115,12 +125,13 @@ const statusReason = {
 
 // Exactly what a reader sees of some Markdown: rendered with the same marked version as the public
 // /d/ page, then its text. So "is this sentence in the text" means the same thing here and there.
+// Website pages come with their text as Hugo rendered it, the same text the website build checks.
 const plain = (md) =>
   (new DOMParser().parseFromString(marked.parse(String(md || "")), "text/html").body.textContent || "")
     .replace(/\s+/g, " ")
     .trim();
 
-const plainBody = computed(() => plain(document.value?.body));
+const plainBody = computed(() => (target.value?.plain != null ? target.value.plain.replace(/\s+/g, " ").trim() : plain(target.value?.body)));
 
 const quoteInText = (q) => V.quoteIn(plainBody.value, q);
 
@@ -141,7 +152,7 @@ function sentences(text) {
 
 // Sentences in the document that cite a link or a DOI: a quick start for the claim list.
 const suggestions = computed(() => {
-  const body = document.value?.body || "";
+  const body = target.value?.body || "";
   const out = [];
   const seen = new Set(claims.value.map((c) => V.sourceLink(c.source)));
   for (const para of body.split(/\n{2,}/)) {
@@ -319,8 +330,13 @@ const accessLabel = (a) => ({ "full-text": "full text", "abstract-only": "abstra
   <template v-else>
     <div class="page-head">
       <div>
-        <h1>Review: {{ document.title }}</h1>
-        <p class="muted"><a :href="docLink(docId)" target="_blank" rel="noopener">Open the public page</a> · labels there update from this review.</p>
+        <h1>Review: {{ target.title }}</h1>
+        <p class="muted">
+          <a :href="target.publicUrl" target="_blank" rel="noopener">Open the public page</a>
+          <template v-if="target.kind === 'page'"> · website page <code>{{ target.ref }}</code>. Its label is written into the page when the website is next deployed.</template>
+          <template v-else> · labels there update from this review.</template>
+        </p>
+        <p v-if="target.hidden" class="warn-text small">This page is hidden on the website (<code>review: draft</code> in its front matter): reachable by its link, but not listed or indexed.</p>
       </div>
     </div>
 
@@ -467,7 +483,7 @@ const accessLabel = (a) => ({ "full-text": "full text", "abstract-only": "abstra
       <label class="field-label" for="rev-scope">What you checked (shown on the label)</label>
       <input id="rev-scope" v-model="form.scope" type="text" maxlength="1000" placeholder="e.g. claims 1–12 against their sources">
 
-      <p class="field-label">How you checked (from “How to verify a source”)</p>
+      <p class="field-label">How you checked (from <a href="https://openlucid.nl/course/how-to-verify-a-source/" target="_blank" rel="noopener">How to verify a source</a>)</p>
       <label v-for="x in V.CHECKLIST" :key="x.key" class="opt" :for="`chk-${x.key}`">
         <input :id="`chk-${x.key}`" v-model="form.checklist[x.key]" type="checkbox">
         <span>{{ x.label }}</span>

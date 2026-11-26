@@ -111,6 +111,11 @@ extras:
     topics: [signal]
     url: "/research/diy-eog-esp32/"
     formats: [reading, lab]
+  - title: "How to verify a source"
+    desc: "How our reviewers check that a source really says what we say. Useful for any claim you read."
+    topics: [data]
+    url: "/course/how-to-verify-a-source/"
+    formats: [reading]
 ---
 
 This course follows one story: **one night with an EEG headband**, from putting it on in the evening to reading a graph of your sleep stages in the morning. Every lesson answers one question, asked the way a curious child would ask it. Anything that doesn't move the story forward goes into the extras.

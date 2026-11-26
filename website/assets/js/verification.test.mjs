@@ -226,3 +226,35 @@ test("ids for reviews", () => {
   assert.equal(V.quoteIn("Some   text here.", "text here"), true);
   assert.equal(V.quoteIn("Some text", ""), false);
 });
+
+test("typography doesn't count when looking for a sentence; words still do", () => {
+  const page = "It’s “REM” sleep – mostly… later";
+  assert.equal(V.quoteIn(page, `It's "REM" sleep -- mostly... later`), true);
+  assert.equal(V.quoteIn(page, "It’s “REM” sleep – mostly… later"), true);
+  assert.equal(V.quoteIn(page, "It's NREM sleep"), false);
+});
+
+test("pageLabel: a published page with every claim supported", () => {
+  const reviews = [review("supported", 5, "h1", { location: "p. 4" })];
+  const label = V.pageLabel({ review: { status: "published" }, claims: [claim], humanReviews: reviews, currentHash: "h1", plainText: "Yes. Gamma rises at 40 Hz. Really." });
+  assert.equal(label.status, "published");
+  assert.equal(label.claims, 1);
+  assert.equal(label.supported, 1);
+  assert.equal(label.human.name, "Davor");
+  assert.equal(label.human.stale, false);
+  assert.equal(label.list[0].location, "p. 4");
+  assert.equal(label.list[0].link, "https://doi.org/10.1093/sleep/32.9.1191");
+});
+
+test("pageLabel: once the text changes, a published page drops back", () => {
+  const reviews = [review("supported")];
+  const changed = V.pageLabel({ review: { status: "published" }, claims: [claim], humanReviews: reviews, currentHash: "h2", plainText: "Gamma rises at 40 Hz." });
+  assert.equal(changed.status, "draft");
+  assert.equal(changed.human.stale, true);
+  const gone = V.pageLabel({ review: { status: "published" }, claims: [claim], humanReviews: reviews, currentHash: "h1", plainText: "Gamma rises at 30 Hz." });
+  assert.equal(gone.status, "draft");
+  assert.equal(gone.list[0].inText, false);
+  const none = V.pageLabel({ review: null, claims: [], currentHash: "h1", plainText: "" });
+  assert.equal(none.status, "draft");
+  assert.equal(none.human, null);
+});

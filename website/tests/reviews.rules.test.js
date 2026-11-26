@@ -157,6 +157,9 @@ test("claims and human reviews need an existing review, and a review's ref must 
   await assertSucceeds(setDoc(doc(as("researcher"), "reviews", "documents:d2"), { ...reviewDoc("researcher", "draft"), ref: "documents/d2" }));
   await assertSucceeds(setDoc(doc(as("researcher"), "reviews", "page:course:11-x"), { ...reviewDoc("researcher", "draft"), kind: "page", ref: "course/11-x" }));
   await assertFails(setDoc(doc(as("researcher"), "reviews", "page:course:11-x"), { ...reviewDoc("researcher", "draft"), kind: "page", ref: "course/other" }));
+  // A page at the root of the site, and a page whose ref names a document id.
+  await assertSucceeds(setDoc(doc(as("researcher"), "reviews", "page:proposal"), { ...reviewDoc("researcher", "draft"), kind: "page", ref: "proposal" }));
+  await assertFails(setDoc(doc(as("researcher"), "reviews", "page:research:x"), { ...reviewDoc("researcher", "draft"), kind: "document", ref: "research/x" }));
 });
 
 test("a profile can't be created without a verified email", async () => {

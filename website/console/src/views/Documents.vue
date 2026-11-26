@@ -3,16 +3,37 @@ import { ref, onMounted } from "vue";
 import { collection, getDocs, getDoc, deleteDoc, doc, orderBy, query } from "firebase/firestore";
 import { db } from "../firebase";
 import { isAdmin, canEditDocuments } from "../session";
-import { when, docLink } from "../lib/format";
+import { when, docLink, loadReviewPages, SITE } from "../lib/format";
 import { STATUS_LABELS, reviewIdForDocument } from "../../../assets/js/verification.js";
+
+const SECTION_LABELS = { course: "Course", research: "Research", "": "Page" };
 
 // Working documents (e.g. a PhD proposal draft): readable by anyone with the link (rules: firestore.rules),
 // but only staff can see this list, and only staff can create/edit/delete. To add one: "New document".
 const rows = ref([]);
 const loading = ref(true);
 const copied = ref("");
+// Website pages with a verification label (the course, research, the proposal…), from the website itself.
+const pages = ref([]);
+const pagesLoading = ref(true);
+const pagesProblem = ref("");
 
-onMounted(load);
+onMounted(() => { load(); loadPages(); });
+
+async function loadPages() {
+  pagesLoading.value = true;
+  pagesProblem.value = "";
+  try {
+    const list = await loadReviewPages();
+    const reviews = await Promise.all(list.map((p) => getDoc(doc(db, "reviews", p.id)).catch(() => null)));
+    pages.value = list.map((p, i) => ({ ...p, reviewStatus: reviews[i]?.exists() ? reviews[i].data().status : null }));
+  } catch (e) {
+    console.error(e);
+    pagesProblem.value = e.message;
+  } finally {
+    pagesLoading.value = false;
+  }
+}
 
 async function load() {
   loading.value = true;
@@ -74,6 +95,30 @@ async function remove(row) {
         </tbody>
       </table>
       <p v-else class="empty">No documents yet.</p>
+    </div>
+  </div>
+
+  <h2>Website pages</h2>
+  <p class="muted">Pages on openlucid.nl that carry a verification label. Their text comes from the live website; a page's label changes when the website is next deployed. To hide a page while it's being reviewed, put <code>review: draft</code> in its front matter.</p>
+  <div class="card">
+    <div class="table-wrap">
+      <p v-if="pagesLoading" class="empty">Loading…</p>
+      <p v-else-if="pagesProblem" class="empty">{{ pagesProblem }}</p>
+      <table v-else-if="pages.length">
+        <thead><tr><th>Page</th><th>Section</th><th title="The status set in the review. The website shows a lower one if claims or text changed since; open Review to see why.">Review status (as set)</th><th></th></tr></thead>
+        <tbody>
+          <tr v-for="p in pages" :key="p.id">
+            <td>{{ p.title }}<div class="muted small">{{ p.url }}<template v-if="p.review === 'draft'"> · hidden (review: draft)</template></div></td>
+            <td>{{ SECTION_LABELS[p.section] || p.section }}</td>
+            <td><span class="pill" :class="p.reviewStatus === 'published' || p.reviewStatus === 'human-reviewed' ? 'open' : 'closed'">{{ p.reviewStatus ? STATUS_LABELS[p.reviewStatus] : "Not yet verified" }}</span></td>
+            <td class="nowrap">
+              <a :href="`${SITE}${p.url}`" target="_blank" rel="noopener" class="ghost small">Open</a>
+              <RouterLink :to="`/pages/review/${p.ref}`" class="ghost small">Review</RouterLink>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+      <p v-else class="empty">No labelled pages on the website.</p>
     </div>
   </div>
 </template>

@@ -19,6 +19,8 @@ dist/
 
 # Hugo
 website/public/
+# Written by website/scripts/build-site.mjs from the reviews in Firestore
+website/data/verification.json
 website/resources/
 .hugo_build.lock
 

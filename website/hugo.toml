@@ -10,6 +10,17 @@ disableKinds = ["taxonomy", "term"]
   # Sections whose pages carry a verification label (layouts/partials/verification-label.html).
   verifySections = ["course", "research"]
 
+# /review-pages.json: the text of every page with a verification label, for the review screen in the
+# console (user.openlucid.nl) and for scripts/build-site.mjs, which turns the reviews into labels.
+[outputFormats.reviewpages]
+  mediaType = "application/json"
+  baseName = "review-pages"
+  isPlainText = true
+  notAlternative = true
+
+[outputs]
+  home = ["html", "rss", "reviewpages"]
+
 [markup.goldmark.renderer]
   unsafe = false
 

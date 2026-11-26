@@ -1,0 +1,20 @@
+{{- /* Every page that carries a verification label, with its Markdown (what the content hash is of)
+       and the text a reader sees (where a claim's sentence must appear). Read by the console's
+       review screen and by scripts/build-site.mjs. */ -}}
+{{- $sections := site.Params.verifySections | default slice -}}
+{{- $items := slice -}}
+{{- range site.RegularPages -}}
+  {{- if or .Params.verify (in $sections .Section) -}}
+    {{- $v := partial "verification-id.html" . -}}
+    {{- $items = $items | append (dict
+        "id" $v.id
+        "ref" $v.ref
+        "url" .RelPermalink
+        "title" .Title
+        "section" .Section
+        "review" (.Params.review | default "")
+        "body" .RawContent
+        "plain" (.Plain | htmlUnescape)) -}}
+  {{- end -}}
+{{- end -}}
+{{- dict "pages" $items | jsonify -}}

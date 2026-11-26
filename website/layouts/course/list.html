@@ -69,14 +69,28 @@
         <ol class="course-lessons">
           {{ range .lessons }}
             {{ $st := index $statuses (.status | default "planned") }}
+            {{/* The lesson's own page decides: hidden while its review is a draft (review: draft),
+                 and its chip comes from the same data as the label on the page. */}}
+            {{ $url := .url }}
+            {{ $verify := "" }}
+            {{ with .url }}{{ with site.GetPage (strings.TrimSuffix "/" .) }}
+              {{ if eq .Params.review "draft" }}{{ $url = "" }}{{ end }}
+              {{ $v := partial "verification-id.html" . }}
+              {{ with index (site.Data.verification.pages | default dict) $v.id }}{{ $verify = .status }}{{ end }}
+            {{ end }}{{ end }}
             <li class="lesson {{ $st.cls }}">
               <span class="lesson-n" aria-hidden="true">{{ .num }}</span>
               <div class="lesson-body">
-                <h3>{{ if .url }}<a href="{{ .url }}">{{ .q }}</a>{{ else }}{{ .q }}{{ end }}</h3>
+                <h3>{{ if $url }}<a href="{{ $url }}">{{ .q }}</a>{{ else }}{{ .q }}{{ end }}</h3>
                 {{ with .hint }}<p class="lesson-hint">{{ . }}</p>{{ end }}
                 <div class="lesson-tags">
                   <span class="course-status {{ $st.cls }}">{{ $st.label }}</span>
-                  {{ if .url }}<span class="course-unverified" title="The sources in this lesson haven't been checked against the originals yet.">Not yet verified</span>{{ end }}
+                  {{ if $url }}
+                    {{ if eq $verify "published" }}<span class="course-verified" title="Every cited claim in this lesson was checked against its source by a named reviewer.">Verified</span>
+                    {{ else if eq $verify "human-reviewed" }}<span class="course-partly" title="A reviewer checked this lesson; some claims are still open or not supported.">Reviewed, open points</span>
+                    {{ else if eq $verify "ai-checked" }}<span class="course-partly" title="Checked by three Claude runs; no person has signed off yet.">Checked by Claude only</span>
+                    {{ else }}<span class="course-unverified" title="The sources in this lesson haven't been checked against the originals yet.">Not yet verified</span>{{ end }}
+                  {{ end }}
                   {{ range .topics }}{{ with index $topics . }}<span class="course-tag {{ .cls }}">{{ .label }}</span>{{ end }}{{ end }}
                   {{ range .formats }}<span class="course-format">{{ index $formats . | default . }}</span>{{ end }}
                 </div>
@@ -87,7 +101,7 @@
                   {{ with .game }}<a href="{{ . }}">Play the game</a>{{ end }}
                 </p>
                 {{ end }}
-                {{ if .url }}<a class="more" href="{{ .url }}">{{ if eq .status "written" }}Read the lesson{{ else }}Read it now{{ end }}</a>{{ end }}
+                {{ if $url }}<a class="more" href="{{ $url }}">{{ if eq .status "written" }}Read the lesson{{ else }}Read it now{{ end }}</a>{{ end }}
               </div>
             </li>
           {{ end }}

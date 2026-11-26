@@ -1,21 +1,55 @@
 {{/* The verification label on a Markdown page. Pages in the sections listed in hugo.toml
      (params.verifySections) or with `verify: true` in their front matter get one.
 
-     For now every such page is "Not yet verified" (red): the review workflow (reviews/ in Firestore,
-     assets/js/verification.js) runs on /d/ documents first. Markdown pages join it in step 3, when a
-     build step exports their review data so the real labels (green once reviewed) end up in the HTML. */}}
+     The label comes from data/verification.json, which scripts/build-site.mjs computes from the
+     page's review (reviews/page:… in Firestore, reviewed at user.openlucid.nl) with
+     assets/js/verification.js, against exactly the text being built. Without that data (a plain
+     `hugo` build, or no review yet) the page is "Not yet verified". */}}
 {{ $labelled := or (.Params.verify) (in (site.Params.verifySections | default slice) .Section) }}
 {{ if $labelled }}
+{{ $v := partial "verification-id.html" . }}
+{{ $l := index (site.Data.verification.pages | default dict) $v.id }}
+{{ $status := "draft" }}{{ with $l }}{{ $status = .status }}{{ end }}
+{{ $kind := "unverified" }}
+{{ if eq $status "published" }}{{ $kind = "verified" }}{{ else if or (eq $status "human-reviewed") (eq $status "ai-checked") }}{{ $kind = "partly" }}{{ end }}
+{{ $date := "" }}{{ with $l }}{{ with .human }}{{ with .at }}{{ $date = (time .).Format "2 January 2006" }}{{ end }}{{ end }}{{ end }}
 <div class="verify verify-static">
-  <details class="verify-callout unverified">
+  <details class="verify-callout {{ $kind }}">
     <summary>
-      <span class="verify-icon" aria-hidden="true">!</span>
-      <span class="verify-callout-text"><strong>Not yet verified.</strong> The sources on this page haven't been checked against the originals yet.</span>
-      <span class="verify-more">What this means</span>
+      <span class="verify-icon" aria-hidden="true">{{ if eq $kind "verified" }}✓{{ else }}!{{ end }}</span>
+      <span class="verify-callout-text">
+        {{ if eq $kind "verified" }}
+          <strong>Verified.</strong> {{ if eq (int $l.claims) 1 }}The cited claim on this page was checked against its source{{ else }}All {{ $l.claims }} cited claims on this page were checked against their sources{{ end }} by {{ $l.human.name }}{{ with $date }} on {{ . }}{{ end }}.
+        {{ else if eq $status "human-reviewed" }}
+          <strong>Reviewed, with open points.</strong> {{ $l.human.name }} checked this page{{ with $date }} on {{ . }}{{ end }}: {{ $l.supported }} of {{ $l.claims }} cited claims are supported so far.
+        {{ else if eq $status "ai-checked" }}
+          <strong>Checked by Claude only.</strong> {{ $l.agent.agree }} of {{ $l.claims }} cited claims were confirmed by three independent Claude runs. No person has signed off yet.
+        {{ else if and $l $l.human $l.human.stale }}
+          <strong>Not yet verified.</strong> This page changed after {{ $l.human.name }} reviewed it{{ with $date }} on {{ . }}{{ end }}, so the review needs redoing.
+        {{ else }}
+          <strong>Not yet verified.</strong> The sources on this page haven't been checked against the originals yet.
+        {{ end }}
+      </span>
+      <span class="verify-more">{{ cond (and $l (gt (len $l.list) 0)) "What was checked" "What this means" }}</span>
     </summary>
     <div class="verify-callout-body">
-      <p>Until someone checks them, treat the claims and figures here as unverified.</p>
-      <p class="muted">How we verify: each cited claim is checked by three independent Claude runs, each with only the claim and the source. If they disagree, or any of them couldn't read the full text, a person checks it. A named reviewer then signs off what they checked, and this label turns green. The labels say exactly what was checked, never that a whole page is correct.</p>
+      {{ if eq $kind "unverified" }}<p>Until someone checks them, treat the claims and figures here as unverified.</p>{{ end }}
+      {{ with $l }}{{ if .list }}
+        {{ with .human }}<p>{{ if eq $kind "unverified" }}Last review{{ else }}Reviewed{{ end }} by <strong>{{ .name }}</strong>{{ with $date }}, {{ . }}{{ end }}. What they checked: {{ .scope }}.</p>{{ end }}
+        <ol class="verify-claims">
+          {{ range .list }}{{ $c := . }}
+          <li class="verify-claim o-{{ .outcome }}">
+            <span class="verify-claim-quote">“{{ .quote }}”</span>
+            <span class="verify-claim-meta">
+              <span class="verify-outcome">{{ .label }}</span>
+              {{ with .link }}· <a href="{{ . }}" rel="noopener">{{ $c.citation | default "Source" }}</a>{{ end }}
+              {{ with .location }}· {{ . }}{{ end }}
+            </span>
+          </li>
+          {{ end }}
+        </ol>
+      {{ end }}{{ end }}
+      <p class="muted">How we verify: each cited claim is an exact sentence on this page plus the source that should back it. A reviewer reads the source itself, not a summary, and records per claim whether it supports the sentence and where. Three independent Claude runs will check the claims too; anything they don't all agree on goes to a person. The label turns green only when every claim is supported and a named reviewer has signed off this exact text; when the text changes, the label goes back to red until someone checks it again. <a href="/course/how-to-verify-a-source/">How to verify a source</a>.</p>
     </div>
   </details>
 </div>

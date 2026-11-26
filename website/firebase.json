@@ -18,6 +18,9 @@
     {
       "target": "website",
       "public": "public",
+      "predeploy": [
+        "node scripts/build-site.mjs"
+      ],
       "cleanUrls": true,
       "trailingSlash": true,
       "ignore": [
@@ -44,6 +47,19 @@
             {
               "key": "Cache-Control",
               "value": "public, max-age=300"
+            }
+          ]
+        },
+        {
+          "source": "/review-pages.json",
+          "headers": [
+            {
+              "key": "Access-Control-Allow-Origin",
+              "value": "*"
+            },
+            {
+              "key": "Cache-Control",
+              "value": "public, max-age=60"
             }
           ]
         }

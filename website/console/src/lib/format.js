@@ -29,6 +29,23 @@ export const editUrl = (r) => `/responses/${r.id}/edit`;
 
 export const docLink = (id) => `${SITE}/d/?id=${id}`;
 
+/**
+ * The website pages that carry a verification label, with their Markdown and the text a reader sees
+ * (Hugo writes /review-pages.json). Tries openlucid.web.app too: some networks block openlucid.nl.
+ * Not cached: a review must be about the text that's live now.
+ */
+export async function loadReviewPages() {
+  for (const base of [SITE, "https://openlucid.web.app"]) {
+    try {
+      const res = await fetch(`${base}/review-pages.json`, { cache: "no-store" });
+      if (res.ok) return (await res.json()).pages || [];
+    } catch (e) {
+      // try the next address
+    }
+  }
+  throw new Error("The website's page list (/review-pages.json) couldn't be loaded.");
+}
+
 let questionnairesPromise;
 /** The questionnaires published on the website, with their questions (Hugo writes /questions/index.json). */
 export function loadQuestionnaires() {

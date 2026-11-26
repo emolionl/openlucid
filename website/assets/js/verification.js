@@ -125,8 +125,18 @@ export function claimKey(claim) {
   return a.toString(16).padStart(8, "0") + b.toString(16).padStart(8, "0");
 }
 
-/** Is this exact sentence (whitespace aside) in the text a reader sees? */
-export const quoteIn = (plainText, quote) => Boolean(collapse(quote)) && collapse(plainText).includes(collapse(quote));
+// The website's Markdown turns ' into ’, -- into – and ... into …, so a sentence copied from the
+// source file and the same sentence copied from the page differ only in typography. That difference
+// doesn't change what a sentence says, so it doesn't count when looking for the sentence in the text.
+const typography = (s) => collapse(String(s ?? "")
+  .replace(/[‘’‚‛′]/g, "'")
+  .replace(/[“”„‟″«»]/g, '"')
+  .replace(/…/g, "...")
+  .replace(/---|--|[–—]/g, "-")
+  .replace(/ /g, " "));
+
+/** Is this exact sentence (whitespace and typography aside) in the text a reader sees? */
+export const quoteIn = (plainText, quote) => Boolean(collapse(quote)) && typography(plainText).includes(typography(quote));
 
 /** The checks of the most recent agent run for one claim (checks carry a runId). Doesn't change its input. */
 export function latestRun(checks) {
@@ -320,6 +330,43 @@ export function shownStatus(stored, summary) {
   if (i < 0) return "draft";
   for (let j = i; j >= 0; j--) if (allowed[STATUSES[j]]) return STATUSES[j];
   return "draft";
+}
+
+/**
+ * Everything a static page's label needs, computed from the raw review data. The website build
+ * (scripts/build-site.mjs) writes this into data/verification.json, so the label in the HTML says no
+ * more than the data supports for the text being built. Dates are ISO strings.
+ *   review        reviews/{id} or null    claims        [{id, quote, source, state, order, …}]
+ *   checks        {claimId: [check]}      humanReviews  [review]
+ *   currentHash   contentHash() of the page's Markdown     plainText  the text a reader sees
+ */
+export function pageLabel({ review, claims, checks = {}, humanReviews = [], currentHash, plainText }) {
+  const sorted = [...(claims || [])].sort((a, b) => (a.order || 0) - (b.order || 0));
+  const states = sorted.map((c) => claimState(c, checks[c.id] || [], humanReviews, currentHash, quoteIn(plainText, c.quote)));
+  const active = states.filter((s) => s.outcome !== "removed");
+  const summary = summarize({ review, states: active, humanReviews, currentHash });
+  const iso = (ms) => (ms ? new Date(ms).toISOString() : "");
+  const h = summary.humanLabel;
+  const a = summary.agentLabel;
+  return {
+    status: review ? shownStatus(review.status, summary) : "draft",
+    storedStatus: review?.status || "",
+    claims: summary.claims,
+    supported: summary.supported,
+    problems: summary.problems,
+    open: summary.open,
+    human: h ? { name: h.name, at: iso(h.at), scope: h.scope, verdicts: h.verdicts, supported: h.supported, stale: h.stale, reviewers: h.reviewers } : null,
+    agent: a ? { checked: a.checked, fullText: a.fullText, agree: a.agree, toHuman: a.toHuman, stale: a.stale, at: iso(a.lastAt) } : null,
+    list: active.map((s) => ({
+      quote: s.claim.quote,
+      citation: s.claim.source?.citation || "",
+      link: sourceLink(s.claim.source),
+      outcome: s.outcome,
+      label: OUTCOME_LABELS[s.outcome] || s.outcome,
+      location: s.human && !s.humanStale ? s.human.location || "" : "",
+      inText: s.quotePresent !== false,
+    })),
+  };
 }
 
 /** The id under reviews/ for a Firestore document or a Hugo page (Firestore ids can't contain "/"). */

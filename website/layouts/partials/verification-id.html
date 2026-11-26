@@ -1,0 +1,4 @@
+{{/* The review id of a Hugo page, the same as reviewIdForPage() in assets/js/verification.js:
+     /course/09-x/ -> "page:course:09-x". Takes a page. */}}
+{{ $ref := strings.Trim .RelPermalink "/" }}
+{{ return dict "id" (printf "page:%s" (replace $ref "/" ":")) "ref" $ref }}

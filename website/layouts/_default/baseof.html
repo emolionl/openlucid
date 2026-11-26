@@ -6,7 +6,8 @@
   <title>{{ if .IsHome }}{{ site.Title }} — {{ site.Params.tagline }}{{ else }}{{ .Title }} · {{ site.Title }}{{ end }}</title>
   {{ $description := .Description | default site.Params.description }}
   <meta name="description" content="{{ $description }}">
-  {{ if .Params.unlisted }}<meta name="robots" content="noindex, nofollow">{{ end }}
+  {{/* unlisted, or a page whose review is still a draft (review: draft): reachable by its link, hidden otherwise. */}}
+  {{ if or .Params.unlisted (eq .Params.review "draft") }}<meta name="robots" content="noindex, nofollow">{{ end }}
   <link rel="icon" href="{{ "favicon.ico" | relURL }}" sizes="any">
   <link rel="icon" type="image/png" href="{{ "favicon-32.png" | relURL }}" sizes="32x32">
   <link rel="apple-touch-icon" href="{{ "apple-touch-icon.png" | relURL }}">
