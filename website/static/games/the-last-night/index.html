@@ -61,7 +61,11 @@ body { background: var(--night); color: var(--ink); font-family: var(--body); ov
 .card .fine { font-size: .8rem; color: var(--dim); }
 .btn { justify-self: start; font-family: var(--display); font-weight: 500; letter-spacing: .08em; text-transform: uppercase; font-size: 1rem; color: #06110a; background: var(--ir); border: 0; border-radius: 999px; padding: 11px 22px; cursor: pointer; }
 #scene.ir { filter: grayscale(1) sepia(1) hue-rotate(68deg) saturate(3.2) brightness(1.7) contrast(1.1); }
-.psg-view { position: fixed; inset: 0; background: #04060a; display: grid; grid-template-rows: auto 1fr auto; gap: 10px;
+.screen-in { animation: screenIn .55s ease-out both; }
+@keyframes screenIn { from { opacity: 0; transform: scale(.965); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .screen-in { animation: none; } }
+.psg-view, .night-view, .train-view { border: 2px solid #1c222e; border-radius: 16px; box-shadow: 0 0 0 1px rgba(125,255,154,.06), 0 30px 80px rgba(0,0,0,.6); }
+.psg-view { position: fixed; inset: max(10px, 2.2vh) max(10px, 2vw); background: rgba(4,6,10,.92); display: grid; grid-template-rows: auto 1fr auto; gap: 10px;
   padding: calc(env(safe-area-inset-top, 0px) + 12px) max(16px, env(safe-area-inset-right, 0px)) calc(env(safe-area-inset-bottom, 0px) + 12px) max(16px, env(safe-area-inset-left, 0px)); }
 .psg-head { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; flex-wrap: wrap; }
 .intercom { flex: 1 1 320px; min-width: 0; }
@@ -86,7 +90,7 @@ body { background: var(--night); color: var(--ink); font-family: var(--body); ov
 .fix-bar .warn { color: var(--alarm); }
 .bar { height: 8px; border-radius: 99px; background: rgba(255,255,255,.08); overflow: hidden; }
 .bar i { display: block; height: 100%; width: 0; background: var(--ir); }
-.night-view { position: fixed; inset: 0; background: #04060a; display: grid; grid-template-rows: auto 1fr auto auto auto; gap: 8px;
+.night-view { position: fixed; inset: max(10px, 2.2vh) max(10px, 2vw); background: rgba(4,6,10,.92); display: grid; grid-template-rows: auto 1fr auto auto auto; gap: 8px;
   padding: calc(env(safe-area-inset-top, 0px) + 12px) max(16px, env(safe-area-inset-right, 0px)) calc(env(safe-area-inset-bottom, 0px) + 12px) max(16px, env(safe-area-inset-left, 0px)); }
 .nv-head { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; flex-wrap: wrap; }
 .nv-notes { flex: 1 1 320px; min-width: 0; }
@@ -116,7 +120,7 @@ body { background: var(--night); color: var(--ink); font-family: var(--body); ov
 .act-card div { font: 500 .85rem var(--mono); color: var(--dim); letter-spacing: .2em; text-transform: uppercase; }
 .act-card h2 { font-family: var(--display); font-size: clamp(2.4rem, 10vw, 4rem); text-transform: uppercase; margin: .2em 0; }
 .act-card p { color: #cbd3df; margin: 0; }
-.train-view { position: fixed; inset: 0; background: #04060a; display: grid; grid-template-rows: auto auto 1fr auto; gap: 8px;
+.train-view { position: fixed; inset: max(10px, 2.2vh) max(10px, 2vw); background: rgba(4,6,10,.92); display: grid; grid-template-rows: auto auto 1fr auto; gap: 8px;
   padding: calc(env(safe-area-inset-top, 0px) + 12px) max(16px, env(safe-area-inset-right, 0px)) calc(env(safe-area-inset-bottom, 0px) + 12px) max(16px, env(safe-area-inset-left, 0px)); }
 .tv-steps { display: flex; gap: 6px; flex-wrap: wrap; }
 .tv-steps span { font: 500 .7rem var(--mono); color: var(--dim); border: 1px solid var(--line); border-radius: 999px; padding: 4px 9px; }
@@ -585,7 +589,25 @@ body { background: var(--night); color: var(--ink); font-family: var(--body); ov
   function placeName() { return alex.position.x < 0 ? "Bedroom" : "Control room"; }
 
   // ---------- camera ----------
+  // ---------- camera flies to the PSG monitor before a screen opens ----------
+  var camShot = null;
+  function showView(id, then) {
+    var el = $(id), wp = new THREE.Vector3(), q = new THREE.Quaternion();
+    psgScreen.getWorldPosition(wp); psgScreen.getWorldQuaternion(q);
+    var normal = new THREE.Vector3(0, 0, 1).applyQuaternion(q);
+    camShot = { fromPos: camera.position.clone(), fromLook: lookAt.clone(), toPos: wp.clone().add(normal.multiplyScalar(0.95)).add(new THREE.Vector3(0, 0.05, 0)), toLook: wp.clone(), t: 0, dur: reduceMotion ? 0.01 : 1.5 };
+    setTimeout(function () {
+      el.hidden = false; el.classList.remove("screen-in"); void el.offsetWidth; el.classList.add("screen-in");
+      if (then) then();
+    }, reduceMotion ? 0 : 1350);
+  }
   function updateCamera(dt) {
+    if (camShot) {
+      camShot.t = Math.min(1, camShot.t + dt / camShot.dur);
+      var e = camShot.t * camShot.t * (3 - 2 * camShot.t);
+      camera.position.lerpVectors(camShot.fromPos, camShot.toPos, e); lookAt.lerpVectors(camShot.fromLook, camShot.toLook, e);
+      camPos.copy(camera.position); camera.lookAt(lookAt); return;
+    }
     var focus = inBed ? new THREE.Vector3(-3.6, 0.6, -2.4) : alex.position.clone().add(new THREE.Vector3(0, 1, 0));
     var d = inBed ? 4.2 : dist, pt = inBed ? 1.15 : pitch;
     var want = new THREE.Vector3(focus.x + Math.sin(yaw) * Math.cos(pt) * d, focus.y + Math.sin(pt) * d, focus.z + Math.cos(yaw) * Math.cos(pt) * d);
@@ -614,7 +636,7 @@ body { background: var(--night); color: var(--ink); font-family: var(--body); ov
     $("endOverlay").hidden = true; $("psgView").hidden = true; $("irHud").hidden = true; $("fixBar").hidden = true; canvas.classList.remove("ir");
     $("nightView").hidden = true; $("decision").hidden = true; $("actCard").hidden = true; night = null; walk.path = null;
     $("trainView").hidden = true; $("rules").hidden = true; train = null;
-    if (dreamOn) setDreamLook(false); ines.visible = true; $("dreamHud").hidden = true; $("signalPanel").hidden = true; dream = null;
+    camShot = null; if (dreamOn) setDreamLook(false); ines.visible = true; $("dreamHud").hidden = true; $("signalPanel").hidden = true; dream = null;
     $("help").textContent = "walk: WASD or tap the floor · turn camera: drag · interact: E";
     calib.e2Broken = false; calib.fixed = false; ines.userData.scripted = false; ines.position.set(2.4, 0, -1.6); ines.rotation.y = Math.PI; flash.intensity = 0;
     clockMin = 23 * 60 + 40;
@@ -644,7 +666,7 @@ body { background: var(--night); color: var(--ink); font-family: var(--body); ov
   }
   function startCalib() {
     mode = "calib"; calib.steps = FIRST_STEPS; calib.i = -1; calib.finished = false;
-    $("psgView").hidden = false; $("help").hidden = true; sizeBig(); renderImp(); nextStep();
+    $("help").hidden = true; showView("psgView", function () { sizeBig(); renderImp(); nextStep(); });
   }
   function nextStep() {
     calib.i++; calib.t = 0; calib.holdT = 0; calib.blinks = 0; calib.lr = 0; calib.lrNext = -1; calib.ready = false;
@@ -788,7 +810,7 @@ body { background: var(--night); color: var(--ink); font-family: var(--body); ov
       walkPath(PATH_IN.slice().reverse(), function () {
         ines.userData.scripted = false; flash.intensity = 0; ines.rotation.y = Math.PI;
         $("irHud").hidden = true; canvas.classList.remove("ir");
-        mode = "calib"; calib.steps = RETEST; calib.i = -1; $("psgView").hidden = false; sizeBig(); renderImp(); nextStep();
+        mode = "calib"; calib.steps = RETEST; calib.i = -1; showView("psgView", function () { sizeBig(); renderImp(); nextStep(); });
       });
     }
   }
@@ -834,7 +856,7 @@ body { background: var(--night); color: var(--ink); font-family: var(--body); ov
       loose: false, sweat: false, cooled: false, hyp: [], note: "", typed: 0, decided: {}, done: false };
     $("actNo").textContent = "Act 4"; $("actTitle").textContent = "The Night"; $("actSub").textContent = "You are Ines now.";
     $("actCard").hidden = false; $("help").hidden = true;
-    setTimeout(function () { $("actCard").hidden = true; $("nightView").hidden = false; mode = "night"; sizeNight(); nextPage(); }, 2800);
+    setTimeout(function () { $("actCard").hidden = true; showView("nightView", function () { mode = "night"; sizeNight(); nextPage(); }); }, 2800);
   }
 
   // ---------- act 3: Ines trains you, six signs ----------
@@ -1063,7 +1085,7 @@ body { background: var(--night); color: var(--ink); font-family: var(--body); ov
     train = { i: -1, cur: null, found: [], miss: null, line: "", typed: 0, chin: [], chinI: 0, waitingRules: false, solved: false };
     $("actNo").textContent = "Act 3"; $("actTitle").textContent = "Ines trains you"; $("actSub").textContent = "Before you take my chair, you learn to read.";
     $("actCard").hidden = false;
-    setTimeout(function () { $("actCard").hidden = true; $("trainView").hidden = false; mode = "train"; sizeTrain(); head3d.size(); nextTrain(); }, 2800);
+    setTimeout(function () { $("actCard").hidden = true; showView("trainView", function () { mode = "train"; sizeTrain(); head3d.size(); nextTrain(); }); }, 2800);
   }
   function sizeTrain() { var c = $("tvCanvas"), d = Math.min(window.devicePixelRatio || 1, 2); c.width = Math.round(c.clientWidth * d); c.height = Math.round(c.clientHeight * d); }
   function trainSay(s) { train.line = s; train.typed = 0; }
@@ -1351,8 +1373,8 @@ body { background: var(--night); color: var(--ink); font-family: var(--body); ov
         walkPath(PATH_IN.slice().reverse(), function () {
           ines.userData.scripted = false; flash.intensity = 0; ines.rotation.y = Math.PI; $("irHud").hidden = true; canvas.classList.remove("ir");
           night.loose = false; night.seq.splice(night.i + 1, 0, { s: "W", note: "He woke up when I touched the electrode. N2 is light sleep. Now we wait for him to fall asleep again." }, { s: "W" });
-          $("nightView").hidden = false; mode = "night"; sizeNight();
           night.page = genPage(night.seq[night.i].s); night.reveal = 1;
+          showView("nightView", function () { mode = "night"; sizeNight(); });
         });
       }, 2600);
     });
@@ -1397,7 +1419,7 @@ body { background: var(--night); color: var(--ink); font-family: var(--body); ov
     dreamSpots[0].label = "Look at the clock"; dreamSpots[0].lines = ["The clock says 03:12. Fine."];
     drawDreamClock("03:12");
     setTimeout(function () {
-      $("actCard").hidden = true; setDreamLook(true); setLights(false); setDreamLook(true);
+      $("actCard").hidden = true; camShot = null; setDreamLook(true); setLights(false); setDreamLook(true);
       inBed = false; alex.rotation.set(0, 0, 0); alex.position.set(-2.2, 0, 1.0); target = null;
       clockMin = 3 * 60 + 12; mode = "dream"; $("help").hidden = false;
       $("help").textContent = "walk: WASD or tap the floor · look at things: E";
