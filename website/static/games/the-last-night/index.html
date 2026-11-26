@@ -1,0 +1,492 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>*,*::before,*::after{box-sizing:border-box}body{margin:0}[hidden]{display:none!important}</style>
+<title>The Last Night</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500&display=swap">
+<style>
+/* Layout: full-screen 3D sleep lab seen from above and behind the player; prompts and dialogue float over it. Single deliberate night-thriller look. */
+:root {
+  --night: #07090d;
+  --ink: #e8ecf2;
+  --dim: #8a94a6;
+  --panel: rgba(9, 12, 18, 0.82);
+  --line: rgba(150, 180, 220, 0.18);
+  --ir: #7dff9a;
+  --alarm: #ff5a4e;
+  --display: "Oswald", "Arial Narrow", sans-serif;
+  --body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "Cascadia Mono", monospace;
+  color-scheme: dark;
+}
+html, body { height: 100%; }
+body { background: var(--night); color: var(--ink); font-family: var(--body); overflow: hidden; touch-action: none; }
+#scene { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+.top {
+  position: fixed; top: calc(env(safe-area-inset-top, 0px) + 14px);
+  left: max(16px, env(safe-area-inset-left, 0px)); right: max(16px, env(safe-area-inset-right, 0px));
+  display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; pointer-events: none;
+}
+.place { font-family: var(--display); font-weight: 700; font-size: clamp(1.3rem, 4vw, 1.9rem); letter-spacing: .04em; text-transform: uppercase; }
+.place small { display: block; font: 400 .75rem var(--mono); color: var(--dim); letter-spacing: .06em; text-transform: none; margin-top: 4px; }
+.clock { font: 500 1.1rem var(--mono); color: var(--alarm); text-align: right; font-variant-numeric: tabular-nums; text-shadow: 0 0 12px rgba(255,90,78,.5); }
+.clock small { display: block; color: var(--dim); font-size: .7rem; text-shadow: none; margin-top: 2px; }
+.chips { display: flex; gap: 8px; justify-content: flex-end; margin-top: 8px; pointer-events: auto; }
+.chip { font: 500 .74rem var(--mono); color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 6px 11px; cursor: pointer; }
+.chip:focus-visible, .btn:focus-visible { outline: 2px solid var(--ir); outline-offset: 3px; }
+.prompt {
+  position: fixed; transform: translate(-50%, -100%); pointer-events: auto; cursor: pointer;
+  font: 500 .78rem var(--mono); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; white-space: nowrap;
+}
+.prompt b { color: var(--ir); }
+.dialog {
+  position: fixed; bottom: calc(env(safe-area-inset-bottom, 0px) + 16px); left: 50%; transform: translateX(-50%);
+  width: min(680px, calc(100% - 32px)); background: var(--panel); border: 1px solid var(--line); border-radius: 14px;
+  padding: 14px 16px 12px; backdrop-filter: blur(6px); cursor: pointer;
+}
+.dialog .who { font-family: var(--display); font-weight: 500; letter-spacing: .08em; text-transform: uppercase; font-size: .85rem; color: var(--ir); }
+.dialog .who.info { color: var(--dim); }
+.dialog p { margin: 6px 0 8px; font-size: 1rem; line-height: 1.5; min-height: 3em; }
+.dialog .next { font: 400 .72rem var(--mono); color: var(--dim); text-align: right; }
+.help { position: fixed; bottom: calc(env(safe-area-inset-bottom, 0px) + 16px); left: max(16px, env(safe-area-inset-left, 0px)); font: 400 .72rem var(--mono); color: var(--dim); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; }
+.overlay { position: fixed; inset: 0; display: grid; place-items: center; background: rgba(7,9,13,.8);
+  padding: calc(env(safe-area-inset-top, 0px) + 16px) max(16px, env(safe-area-inset-right, 0px)) calc(env(safe-area-inset-bottom, 0px) + 16px) max(16px, env(safe-area-inset-left, 0px)); overflow-y: auto; }
+.card { max-width: 540px; width: 100%; background: rgba(11,14,21,.95); border: 1px solid var(--line); border-radius: 16px; padding: 24px 22px; display: grid; gap: 14px; }
+.card h1 { font-family: var(--display); font-weight: 700; text-transform: uppercase; letter-spacing: .03em; font-size: clamp(2.2rem, 9vw, 3.4rem); line-height: .95; margin: 0; }
+.card h1 span { color: var(--alarm); }
+.card p { margin: 0; line-height: 1.55; color: #cbd3df; }
+.card .fine { font-size: .8rem; color: var(--dim); }
+.btn { justify-self: start; font-family: var(--display); font-weight: 500; letter-spacing: .08em; text-transform: uppercase; font-size: 1rem; color: #06110a; background: var(--ir); border: 0; border-radius: 999px; padding: 11px 22px; cursor: pointer; }
+@media (max-width: 560px) { .help { display: none; } .place small { display: none; } }
+</style>
+</head>
+<body>
+
+<canvas id="scene" aria-label="A 3D sleep lab: a bedroom and a control room"></canvas>
+
+<div class="top">
+  <div class="place" id="place">Control room<small>Sleep lab · study night 14 of 14</small></div>
+  <div>
+    <div class="clock" id="clock">23:40<small>lights out at 23:55</small></div>
+    <div class="chips">
+      <button class="chip" id="lightsBtn" type="button" aria-pressed="false">Lights out</button>
+    </div>
+  </div>
+</div>
+
+<div class="prompt" id="prompt" hidden></div>
+<div class="dialog" id="dialog" hidden role="dialog" aria-live="polite">
+  <div class="who" id="who">Ines</div>
+  <p id="line"></p>
+  <div class="next">click, tap or E to continue</div>
+</div>
+<div class="help" id="help">walk: WASD or tap the floor · turn camera: drag · interact: E</div>
+
+<div class="overlay" id="startOverlay">
+  <div class="card">
+    <h1>The Last <span>Night</span></h1>
+    <p>Study night 14 of 14. If you become lucid tonight and send the signal, the lab finally has its proof. If anything goes wrong, there is no night 15.</p>
+    <p>This is a first look at the sleep lab. Walk around, talk to Ines, the night technician, and look at the equipment. When you are ready, go to bed.</p>
+    <button class="btn" id="startBtn" type="button">Enter the lab</button>
+    <p class="fine">Prototype. Ines and Alex are fictional characters. The lab details follow how real overnight sleep studies (polysomnography) work.</p>
+  </div>
+</div>
+
+<div class="overlay" id="endOverlay" hidden>
+  <div class="card">
+    <h1>Lights <span>out</span></h1>
+    <p>End of the lab preview. In the full game the night starts here: bio-calibration with Ines, then sleep, the loose electrode, REM and the 40 Hz moment.</p>
+    <button class="btn" id="againBtn" type="button">Back to the lab</button>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function () {
+  "use strict";
+  var $ = function (id) { return document.getElementById(id); };
+  var reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  // ---------- renderer and scene ----------
+  var canvas = $("scene");
+  var renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  var scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x07090d);
+  scene.fog = new THREE.Fog(0x07090d, 14, 30);
+  var camera = new THREE.PerspectiveCamera(50, 1, 0.1, 100);
+
+  function mat(c, opts) { var m = new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: 0.85, metalness: 0.05 }, opts || {})); return m; }
+  function box(w, h, d, m, x, y, z, parent) {
+    var mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
+    mesh.position.set(x, y, z); mesh.castShadow = true; mesh.receiveShadow = true; (parent || scene).add(mesh); return mesh;
+  }
+  function cyl(rt, rb, h, m, x, y, z, parent, seg) {
+    var mesh = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, seg || 16), m);
+    mesh.position.set(x, y, z); mesh.castShadow = true; mesh.receiveShadow = true; (parent || scene).add(mesh); return mesh;
+  }
+
+  // ---------- rooms: bedroom x -6.4..0, control room x 0..4.6 ----------
+  var M = {
+    floorBed: mat(0x2a2f3a), floorCtl: mat(0x23272e), wall: mat(0x3b4250), wallCtl: mat(0x30353f),
+    wood: mat(0x5b4636), sheet: mat(0xc9d2de), blanket: mat(0x2f4f7a), metal: mat(0x7d8794, { metalness: 0.6, roughness: 0.4 }),
+    black: mat(0x15181d), desk: mat(0x464c57), cable: mat(0x9aa3ad, { roughness: 0.6 })
+  };
+  box(6.4, 0.1, 7.2, M.floorBed, -3.2, -0.05, 0);
+  box(4.6, 0.1, 7.2, M.floorCtl, 2.3, -0.05, 0);
+  var WH = 2.4, walls = [];
+  function wall(w, d, x, z, m) { var b = box(w, WH, d, m || M.wall, x, WH / 2, z); walls.push({ minX: x - w / 2, maxX: x + w / 2, minZ: z - d / 2, maxZ: z + d / 2 }); return b; }
+  wall(11, 0.2, -0.9, -3.6);            // back wall
+  wall(0.2, 7.2, -6.4, 0);              // left wall
+  wall(0.2, 7.2, 4.6, 0, M.wallCtl);    // right wall
+  wall(0.3, 4.2, 0, -1.5);              // divider, part 1
+  wall(0.3, 1.6, 0, 2.8);               // divider, part 2 (door gap z 0.6..2.0)
+  box(0.32, 0.4, 1.4, M.wall, 0, 2.2, 1.3); // lintel above the door
+  // low front wall so the camera sees in
+  var frontL = box(6.4, 0.5, 0.2, M.wall, -3.2, 0.25, 3.6); var frontR = box(4.6, 0.5, 0.2, M.wallCtl, 2.3, 0.25, 3.6);
+  walls.push({ minX: -6.4, maxX: 4.6, minZ: 3.5, maxZ: 3.7 });
+
+  // ---------- bedroom furniture ----------
+  var solids = [];
+  function solid(minX, maxX, minZ, maxZ) { solids.push({ minX: minX, maxX: maxX, minZ: minZ, maxZ: maxZ }); }
+  // bed (head against back wall)
+  box(1.6, 0.35, 2.3, M.wood, -3.6, 0.18, -2.3);
+  box(1.5, 0.22, 2.2, M.sheet, -3.6, 0.46, -2.3);
+  box(1.52, 0.1, 1.4, M.blanket, -3.6, 0.6, -1.85);
+  box(0.9, 0.16, 0.45, M.sheet, -3.6, 0.65, -3.15);
+  box(1.6, 0.9, 0.12, M.wood, -3.6, 0.45, -3.48);
+  solid(-4.45, -2.75, -3.5, -1.1);
+  // nightstand and lamp
+  box(0.55, 0.55, 0.45, M.wood, -2.35, 0.28, -3.15); solid(-2.65, -2.05, -3.4, -2.9);
+  cyl(0.06, 0.1, 0.35, M.metal, -2.35, 0.73, -3.15);
+  var shade = cyl(0.14, 0.2, 0.2, mat(0xf2d9a8, { emissive: 0x5a4120, emissiveIntensity: 0.6 }), -2.35, 0.98, -3.15);
+  // headbox on the wall above the bed, cable to the pillow
+  var headbox = box(0.42, 0.3, 0.12, M.black, -2.75, 1.25, -3.46);
+  for (var i = 0; i < 12; i++) box(0.025, 0.025, 0.02, mat(i % 3 ? 0xd9d9d9 : 0xe6c34a), -2.92 + (i % 6) * 0.065, 1.21 + Math.floor(i / 6) * 0.09, -3.39);
+  var cablePts = [new THREE.Vector3(-2.75, 1.1, -3.4), new THREE.Vector3(-2.9, 0.9, -3.3), new THREE.Vector3(-3.3, 0.78, -3.2), new THREE.Vector3(-3.55, 0.75, -3.1)];
+  scene.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(cablePts), 20, 0.018, 6, false), M.cable));
+  // infrared camera in the corner, with a red light
+  var irCamBody = box(0.22, 0.14, 0.3, M.black, -6.1, 2.15, 3.2);
+  var irLed = new THREE.Mesh(new THREE.SphereGeometry(0.03, 8, 8), new THREE.MeshBasicMaterial({ color: 0xff3b30 }));
+  irLed.position.set(-5.97, 2.15, 3.05); scene.add(irLed);
+  // microphone and intercom speaker above the bed
+  cyl(0.03, 0.03, 0.4, M.black, -3.6, 2.2, -2.2); box(0.08, 0.12, 0.08, M.black, -3.6, 1.95, -2.2);
+  box(0.3, 0.3, 0.06, M.desk, -1.2, 1.7, -3.48);
+  // thermostat
+  var thermo = box(0.2, 0.28, 0.04, mat(0xdfe4ea), -6.28, 1.4, 0.6);
+  // chair and window curtain
+  box(0.5, 0.45, 0.5, M.wood, -5.4, 0.23, 1.2); box(0.5, 0.6, 0.08, M.wood, -5.4, 0.75, 0.97); solid(-5.7, -5.1, 0.9, 1.5);
+  box(0.06, 1.6, 1.6, mat(0x3c2f48), -6.27, 1.2, -1.4);
+
+  // ---------- control room ----------
+  box(3.4, 0.08, 0.9, M.desk, 2.6, 0.78, -3.0); box(0.08, 0.78, 0.8, M.desk, 1.0, 0.39, -3.0); box(0.08, 0.78, 0.8, M.desk, 4.2, 0.39, -3.0);
+  solid(0.9, 4.35, -3.5, -2.5);
+  // office chair
+  cyl(0.28, 0.28, 0.08, M.black, 2.4, 0.5, -2.1); box(0.5, 0.55, 0.08, M.black, 2.4, 0.85, -1.85); cyl(0.04, 0.04, 0.45, M.metal, 2.4, 0.25, -2.1);
+  // coffee mug
+  cyl(0.05, 0.045, 0.1, mat(0xd0d6de), 3.9, 0.87, -2.75);
+  // rack with the amplifier
+  box(0.6, 1.4, 0.5, M.black, 4.2, 0.7, -1.4); solid(3.9, 4.5, -1.7, -1.1);
+  for (var r2 = 0; r2 < 4; r2++) box(0.5, 0.02, 0.02, mat(0x3a83ff, { emissive: 0x1d4bb5, emissiveIntensity: 1 }), 4.2, 0.4 + r2 * 0.3, -1.14);
+
+  // monitors: live PSG traces and the infrared camera feed
+  function screen(w, h, x, y, z, rotY) {
+    var g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = rotY || 0; scene.add(g);
+    box(w + 0.06, h + 0.06, 0.05, M.black, 0, 0, 0, g); box(0.06, 0.25, 0.06, M.black, 0, -h / 2 - 0.12, 0, g);
+    var plane = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+    plane.position.z = 0.03; g.add(plane); return plane;
+  }
+  var psgCanvas = document.createElement("canvas"); psgCanvas.width = 640; psgCanvas.height = 360;
+  var psgTex = new THREE.CanvasTexture(psgCanvas);
+  var psgScreen = screen(1.15, 0.65, 2.0, 1.25, -3.3, 0); psgScreen.material.map = psgTex;
+  var hypCanvas = document.createElement("canvas"); hypCanvas.width = 512; hypCanvas.height = 288;
+  var hypTex = new THREE.CanvasTexture(hypCanvas);
+  var hypScreen = screen(0.9, 0.5, 3.3, 1.2, -3.25, -0.25); hypScreen.material.map = hypTex;
+  var irTarget = new THREE.WebGLRenderTarget(320, 240);
+  var irScreen = screen(0.8, 0.6, 0.9, 1.2, -3.25, 0.3);
+  irScreen.material.map = irTarget.texture; irScreen.material.color.set(0x7dff9a);
+  var irCam = new THREE.PerspectiveCamera(70, 4 / 3, 0.1, 30);
+  irCam.position.set(-6.0, 2.1, 3.0); irCam.lookAt(-3.6, 0.5, -2.2);
+
+  // ---------- lights ----------
+  var hemi = new THREE.HemisphereLight(0x9fb4d8, 0x1a1d24, 0.55); scene.add(hemi);
+  var ceilBed = new THREE.PointLight(0xfff1dc, 0.9, 9, 2); ceilBed.position.set(-3.2, 2.35, 0); ceilBed.castShadow = true; scene.add(ceilBed);
+  var ceilCtl = new THREE.PointLight(0xd8e6ff, 0.7, 8, 2); ceilCtl.position.set(2.3, 2.35, 0); ceilCtl.castShadow = true; scene.add(ceilCtl);
+  var lamp = new THREE.PointLight(0xffc27a, 0.8, 4, 2); lamp.position.set(-2.35, 1.0, -3.0); scene.add(lamp);
+  var monGlow = new THREE.PointLight(0x5fa8ff, 0.7, 4, 2); monGlow.position.set(2.2, 1.3, -2.6); scene.add(monGlow);
+  var irGlow = new THREE.PointLight(0x7dff9a, 0, 6, 2); irGlow.position.set(-5.8, 2, 2.8); scene.add(irGlow);
+
+  // ---------- people ----------
+  function person(shirt, pants, skin, hair) {
+    var g = new THREE.Group(), parts = {};
+    var mS = mat(shirt), mP = mat(pants), mK = mat(skin), mH = mat(hair);
+    parts.legL = new THREE.Group(); parts.legL.position.set(-0.09, 0.62, 0); g.add(parts.legL); box(0.13, 0.62, 0.15, mP, 0, -0.31, 0, parts.legL);
+    parts.legR = new THREE.Group(); parts.legR.position.set(0.09, 0.62, 0); g.add(parts.legR); box(0.13, 0.62, 0.15, mP, 0, -0.31, 0, parts.legR);
+    box(0.38, 0.5, 0.22, mS, 0, 0.88, 0, g);
+    parts.armL = new THREE.Group(); parts.armL.position.set(-0.25, 1.1, 0); g.add(parts.armL); box(0.1, 0.5, 0.12, mS, 0, -0.23, 0, parts.armL);
+    parts.armR = new THREE.Group(); parts.armR.position.set(0.25, 1.1, 0); g.add(parts.armR); box(0.1, 0.5, 0.12, mS, 0, -0.23, 0, parts.armR);
+    var head = new THREE.Mesh(new THREE.SphereGeometry(0.17, 18, 14), mK); head.position.y = 1.32; head.castShadow = true; g.add(head);
+    var hairM = new THREE.Mesh(new THREE.SphereGeometry(0.175, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2.2), mH); hairM.position.y = 1.34; g.add(hairM);
+    parts.head = head; g.userData.parts = parts; scene.add(g); return g;
+  }
+  var alex = person(0x48607a, 0x2c3440, 0xe0b9a0, 0x3a2a20);
+  // Alex already wears the head electrodes: small discs and a lead bundle
+  [[0, 1.47, 0.06], [0.1, 1.42, 0.12], [-0.1, 1.42, 0.12], [0.15, 1.33, 0.08], [-0.15, 1.33, 0.08]].forEach(function (p) {
+    var d = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.01, 10), mat(0xe6c34a, { metalness: 0.7, roughness: 0.3 }));
+    d.position.set(p[0], p[1], p[2]); d.rotation.x = Math.PI / 2; alex.add(d);
+  });
+  box(0.05, 0.35, 0.05, M.cable, 0, 1.2, -0.17, alex);
+  alex.position.set(2.0, 0, 1.2);
+
+  var ines = person(0x2f8f83, 0x1f2a33, 0xb98563, 0x14100e);
+  box(0.12, 0.16, 0.02, mat(0xf2f2f2), 0.1, 0.98, 0.115, ines); // badge
+  ines.position.set(2.4, 0, -1.6); ines.rotation.y = Math.PI; solid(2.15, 2.65, -1.85, -1.35);
+
+  // ---------- interactions ----------
+  var spots = [
+    { id: "ines", pos: new THREE.Vector3(2.4, 1.7, -1.6), r: 1.4, label: "Talk to Ines", who: "Ines", lines: [
+      "Alex. You made it. Night fourteen of fourteen. No pressure.",
+      "Let me check your electrodes before lights out. Impedance under five kilo-ohms, or the data is worthless.",
+      "Tonight we stimulate at forty hertz, but only in REM. Only when I see all three on my screen: eyes darting, chin muscle flat, brain almost awake.",
+      "If you become lucid, look left, right, left, right. Big, slow movements. That is how I will know it is really you in there.",
+      "One more thing. If a lead comes loose tonight, I have to decide whether to come in and fix it. Try not to wake up when I do.",
+      "Go on. The bed is through that door. I'll talk to you through the intercom."
+    ] },
+    { id: "screens", pos: new THREE.Vector3(2.0, 1.75, -3.1), r: 1.3, label: "Look at the screens", who: "Info", lines: [
+      "Live polysomnography. Three brain channels (F4, C4, O2), both eyes (E1, E2) and the chin muscle (EMG).",
+      "The night gets scored in 30-second pages: Wake, N1, N2, N3 or REM.",
+      "The green screen is the infrared camera. Ines can watch the bedroom in the dark, and check a loose sensor before deciding to go in."
+    ] },
+    { id: "headbox", pos: new THREE.Vector3(-2.75, 1.6, -3.3), r: 1.3, label: "Look at the headbox", who: "Info", lines: [
+      "The headbox. Every electrode on your head plugs in here, and one cable runs from here to the amplifier in the control room.",
+      "A lead that hangs loose or moves adds noise to the signal. Technicians bundle and tape the wires for that reason."
+    ] },
+    { id: "camera", pos: new THREE.Vector3(-6.0, 2.4, 3.1), r: 1.6, label: "Look at the camera", who: "Info", lines: [
+      "Infrared camera with a microphone. It sees in the dark, so the lights can be completely off."
+    ] },
+    { id: "thermo", pos: new THREE.Vector3(-6.2, 1.7, 0.6), r: 1.3, label: "Look at the thermostat", who: "Info", lines: [
+      "The room is kept cool. Sweat makes slow drifts in the EEG that can look like the slow waves of deep sleep, and fool the scoring."
+    ] },
+    { id: "bed", pos: new THREE.Vector3(-3.6, 1.0, -1.5), r: 1.3, label: "Lie down", who: "Ines", bed: true, lines: [
+      "Comfortable? Good. Lights out in a minute. First a few checks, then you sleep.",
+      "Goodnight, Alex. I'll be right here, watching."
+    ] }
+  ];
+
+  var dialog = { open: false, lines: [], i: 0, typed: 0, spot: null };
+  function openDialog(spot) {
+    dialog.open = true; dialog.lines = spot.lines; dialog.i = 0; dialog.typed = 0; dialog.spot = spot;
+    $("who").textContent = spot.who; $("who").className = "who" + (spot.who === "Info" ? " info" : "");
+    $("dialog").hidden = false; $("help").hidden = true; $("prompt").hidden = true; $("line").textContent = "";
+  }
+  function advanceDialog() {
+    var full = dialog.lines[dialog.i];
+    if (dialog.typed < full.length) { dialog.typed = full.length; $("line").textContent = full; return; }
+    dialog.i++; dialog.typed = 0;
+    if (dialog.i >= dialog.lines.length) {
+      dialog.open = false; $("dialog").hidden = true; $("help").hidden = false;
+      if (dialog.spot && dialog.spot.bed) goToBed();
+    }
+  }
+  $("dialog").addEventListener("click", advanceDialog);
+
+  // ---------- PSG screen drawing ----------
+  var tPsg = 0;
+  var CH = [
+    { n: "F4-M1", f: function (t) { return 0.45 * Math.sin(t * 2 * Math.PI * 10) + 0.25 * Math.sin(t * 37) + noise(0.25); } },
+    { n: "C4-M1", f: function (t) { return 0.4 * Math.sin(t * 2 * Math.PI * 10 + 1) + 0.25 * Math.sin(t * 29) + noise(0.25); } },
+    { n: "O2-M1", f: function (t) { return 0.6 * Math.sin(t * 2 * Math.PI * 10 + 2) + noise(0.25); } },
+    { n: "E1", f: function (t) { return (Math.sin(t * 0.9) > 0.97 ? 1.6 : 0) + 0.15 * Math.sin(t * 3) + noise(0.08); } },
+    { n: "E2", f: function (t) { return -(Math.sin(t * 0.9) > 0.97 ? 1.6 : 0) + 0.15 * Math.sin(t * 3 + 1) + noise(0.08); } },
+    { n: "Chin", f: function (t) { return noise(lightsOut ? 0.25 : 0.7); } }
+  ];
+  function noise(a) { return (Math.random() - 0.5) * 2 * a; }
+  var traces = CH.map(function () { return []; });
+  function drawPsg(dt) {
+    tPsg += dt;
+    var g = psgCanvas.getContext("2d"), w = psgCanvas.width, h = psgCanvas.height;
+    var per = 6; for (var k = 0; k < per; k++) { var tt = tPsg + (k / per) * dt; CH.forEach(function (c, i) { traces[i].push(c.f(tt)); if (traces[i].length > 300) traces[i].shift(); }); }
+    g.fillStyle = "#06090f"; g.fillRect(0, 0, w, h);
+    g.strokeStyle = "rgba(120,150,200,.12)"; g.lineWidth = 1;
+    for (var x = 60; x < w; x += 58) { g.beginPath(); g.moveTo(x, 18); g.lineTo(x, h); g.stroke(); }
+    g.font = "13px IBM Plex Mono, monospace"; g.fillStyle = "#8a94a6"; g.fillText("PSG · 30 s page · live", 10, 14);
+    var rowH = (h - 24) / CH.length;
+    CH.forEach(function (c, i) {
+      var y0 = 24 + rowH * (i + 0.5);
+      g.fillStyle = "#8a94a6"; g.fillText(c.n, 6, y0 + 4);
+      g.strokeStyle = i < 3 ? "#e8ecf2" : (i < 5 ? "#7cc4ff" : "#ffb36b"); g.lineWidth = 1.4; g.beginPath();
+      var tr = traces[i];
+      for (var j = 0; j < tr.length; j++) { var px = 60 + (j / 300) * (w - 66), py = y0 - tr[j] * rowH * 0.32; if (j) g.lineTo(px, py); else g.moveTo(px, py); }
+      g.stroke();
+    });
+    psgTex.needsUpdate = true;
+
+    g = hypCanvas.getContext("2d"); w = hypCanvas.width; h = hypCanvas.height;
+    g.fillStyle = "#06090f"; g.fillRect(0, 0, w, h);
+    g.font = "14px IBM Plex Mono, monospace"; g.fillStyle = "#8a94a6"; g.fillText("Hypnogram · night 14", 12, 22);
+    ["W", "REM", "N1", "N2", "N3"].forEach(function (s, i) { var y = 60 + i * 42; g.fillText(s, 12, y + 5); g.strokeStyle = "rgba(120,150,200,.15)"; g.beginPath(); g.moveTo(56, y); g.lineTo(w - 10, y); g.stroke(); });
+    g.strokeStyle = "#e8ecf2"; g.lineWidth = 2; g.beginPath(); g.moveTo(56, 60); g.lineTo(70, 60); g.stroke();
+    g.fillStyle = "#ff5a4e"; g.fillText(lightsOut ? "recording" : "waiting for lights out", 12, h - 14);
+    hypTex.needsUpdate = true;
+  }
+
+  // ---------- player movement ----------
+  var keys = {}, target = null, yaw = 0.35, pitch = 0.9, dist = 7.5;
+  var camPos = new THREE.Vector3(), lookAt = new THREE.Vector3();
+  var RADIUS = 0.28;
+  function collide(p) {
+    p.x = Math.max(-6.2, Math.min(4.4, p.x)); p.z = Math.max(-3.4, Math.min(3.4, p.z));
+    walls.concat(solids).forEach(function (b) {
+      var cx = Math.max(b.minX, Math.min(p.x, b.maxX)), cz = Math.max(b.minZ, Math.min(p.z, b.maxZ));
+      var dx = p.x - cx, dz = p.z - cz, d2 = dx * dx + dz * dz;
+      if (d2 < RADIUS * RADIUS) {
+        var d = Math.sqrt(d2) || 0.0001;
+        if (d2 === 0) { p.x += RADIUS; return; }
+        p.x = cx + (dx / d) * RADIUS; p.z = cz + (dz / d) * RADIUS;
+      }
+    });
+  }
+  var walkT = 0, inBed = false, lightsOut = false, started = false;
+  function updatePlayer(dt) {
+    if (inBed || dialog.open || !started) { animateWalk(alex, 0, dt); return; }
+    var fwd = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw)), right = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
+    var mv = new THREE.Vector3();
+    if (keys.w || keys.arrowup) mv.add(fwd); if (keys.s || keys.arrowdown) mv.sub(fwd);
+    if (keys.d || keys.arrowright) mv.add(right); if (keys.a || keys.arrowleft) mv.sub(right);
+    if (mv.lengthSq() > 0) target = null;
+    else if (target) { mv.set(target.x - alex.position.x, 0, target.z - alex.position.z); if (mv.length() < 0.12) { target = null; mv.set(0, 0, 0); } }
+    var moving = mv.lengthSq() > 0;
+    if (moving) {
+      mv.normalize().multiplyScalar(2.2 * dt);
+      var p = alex.position.clone().add(mv); collide(p); alex.position.copy(p);
+      var ang = Math.atan2(mv.x, mv.z); var diff = ((ang - alex.rotation.y + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
+      alex.rotation.y += diff * Math.min(1, dt * 10);
+    }
+    animateWalk(alex, moving ? 1 : 0, dt);
+  }
+  function animateWalk(p, amt, dt) {
+    walkT += dt * 9 * amt; var s = Math.sin(walkT) * 0.6 * amt, parts = p.userData.parts;
+    parts.legL.rotation.x = s; parts.legR.rotation.x = -s; parts.armL.rotation.x = -s * 0.8; parts.armR.rotation.x = s * 0.8;
+  }
+
+  // Ines turns to face Alex when he is close, and types otherwise
+  function updateInes(dt, t) {
+    var d = ines.position.distanceTo(alex.position), parts = ines.userData.parts;
+    var want = d < 3 ? Math.atan2(alex.position.x - ines.position.x, alex.position.z - ines.position.z) : Math.PI;
+    var diff = ((want - ines.rotation.y + Math.PI * 3) % (Math.PI * 2)) - Math.PI; ines.rotation.y += diff * Math.min(1, dt * 4);
+    var typing = d >= 3 ? 1 : 0;
+    parts.armL.rotation.x = -0.9 * typing + Math.sin(t * 14) * 0.08 * typing; parts.armR.rotation.x = -0.9 * typing + Math.cos(t * 13) * 0.08 * typing;
+  }
+
+  function nearestSpot() {
+    var best = null, bd = 1e9;
+    spots.forEach(function (s) { var d = Math.hypot(s.pos.x - alex.position.x, s.pos.z - alex.position.z); if (d < s.r && d < bd) { bd = d; best = s; } });
+    return best;
+  }
+  var near = null;
+  function updatePrompt() {
+    var pr = $("prompt");
+    if (!started || dialog.open || inBed) { pr.hidden = true; return; }
+    near = nearestSpot();
+    if (!near) { pr.hidden = true; return; }
+    var v = near.pos.clone().project(camera);
+    pr.style.left = ((v.x + 1) / 2 * window.innerWidth) + "px"; pr.style.top = ((1 - v.y) / 2 * window.innerHeight) + "px";
+    pr.innerHTML = "<b>E</b> " + near.label; pr.hidden = false;
+  }
+  $("prompt").addEventListener("click", function () { if (near) openDialog(near); });
+
+  function placeName() { return alex.position.x < 0 ? "Bedroom" : "Control room"; }
+
+  // ---------- camera ----------
+  function updateCamera(dt) {
+    var focus = inBed ? new THREE.Vector3(-3.6, 0.6, -2.4) : alex.position.clone().add(new THREE.Vector3(0, 1, 0));
+    var d = inBed ? 4.2 : dist, pt = inBed ? 1.15 : pitch;
+    var want = new THREE.Vector3(focus.x + Math.sin(yaw) * Math.cos(pt) * d, focus.y + Math.sin(pt) * d, focus.z + Math.cos(yaw) * Math.cos(pt) * d);
+    var k = Math.min(1, dt * 4); camPos.lerp(want, k); lookAt.lerp(focus, k);
+    camera.position.copy(camPos); camera.lookAt(lookAt);
+  }
+
+  // ---------- lights out ----------
+  function setLights(off) {
+    lightsOut = off;
+    ceilBed.intensity = off ? 0 : 0.9; lamp.intensity = off ? 0 : 0.8; shade.material.emissiveIntensity = off ? 0 : 0.6;
+    ceilCtl.intensity = off ? 0.25 : 0.7; hemi.intensity = off ? 0.12 : 0.55; irGlow.intensity = off ? 0.35 : 0;
+    $("lightsBtn").textContent = off ? "Lights on" : "Lights out"; $("lightsBtn").setAttribute("aria-pressed", off ? "true" : "false");
+  }
+  $("lightsBtn").addEventListener("click", function () { setLights(!lightsOut); });
+
+  function goToBed() {
+    inBed = true; target = null;
+    alex.position.set(-3.6, 0.62, -2.2); alex.rotation.set(-Math.PI / 2, 0, 0);
+    setLights(true); clockMin = 23 * 60 + 55;
+    setTimeout(function () { $("endOverlay").hidden = false; }, 3500);
+  }
+  function getUp() {
+    inBed = false; alex.rotation.set(0, 0, 0); alex.position.set(-2.2, 0, -0.8); setLights(false); $("endOverlay").hidden = true; clockMin = 23 * 60 + 40;
+  }
+
+  // ---------- input ----------
+  window.addEventListener("keydown", function (e) {
+    var k = e.key.toLowerCase();
+    if (k === "e" || k === "enter" || k === " ") {
+      if (dialog.open) { e.preventDefault(); advanceDialog(); return; }
+      if (near && started && !inBed) { e.preventDefault(); openDialog(near); return; }
+    }
+    keys[k] = true;
+  });
+  window.addEventListener("keyup", function (e) { keys[e.key.toLowerCase()] = false; });
+  var drag = null, raycaster = new THREE.Raycaster(), floorPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+  canvas.addEventListener("pointerdown", function (e) { drag = { x: e.clientX, y: e.clientY, moved: false, yaw: yaw, pitch: pitch }; canvas.setPointerCapture(e.pointerId); });
+  canvas.addEventListener("pointermove", function (e) {
+    if (!drag) return; var dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    if (Math.abs(dx) + Math.abs(dy) > 6) drag.moved = true;
+    if (drag.moved) { yaw = drag.yaw - dx * 0.006; pitch = Math.max(0.45, Math.min(1.35, drag.pitch + dy * 0.004)); }
+  });
+  canvas.addEventListener("pointerup", function (e) {
+    if (drag && !drag.moved && started && !dialog.open && !inBed) {
+      var ndc = new THREE.Vector2((e.clientX / window.innerWidth) * 2 - 1, -(e.clientY / window.innerHeight) * 2 + 1);
+      raycaster.setFromCamera(ndc, camera); var hit = new THREE.Vector3();
+      if (raycaster.ray.intersectPlane(floorPlane, hit)) target = hit;
+    }
+    drag = null;
+  });
+  canvas.addEventListener("wheel", function (e) { dist = Math.max(4.5, Math.min(11, dist + e.deltaY * 0.005)); }, { passive: true });
+
+  $("startBtn").addEventListener("click", function () {
+    $("startOverlay").hidden = true; started = true;
+    setTimeout(function () { openDialog(spots[0]); }, 600);
+  });
+  $("againBtn").addEventListener("click", getUp);
+
+  // ---------- loop ----------
+  var clockMin = 23 * 60 + 40, clockAcc = 0;
+  function resize() { var w = window.innerWidth, h = window.innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
+  window.addEventListener("resize", resize); resize();
+  camPos.set(6, 7, 8); lookAt.copy(alex.position);
+
+  var last = performance.now(), psgAcc = 0;
+  function frame(now) {
+    var dt = Math.min(0.05, (now - last) / 1000), t = now / 1000; last = now;
+    updatePlayer(dt); updateInes(dt, t); updateCamera(dt); updatePrompt();
+    irLed.material.color.setHex(Math.sin(t * 3) > 0 || reduceMotion ? 0xff3b30 : 0x551410);
+    psgAcc += dt; if (psgAcc > 1 / 20) { drawPsg(psgAcc); psgAcc = 0; }
+    clockAcc += dt; if (clockAcc > 20 && !inBed) { clockAcc = 0; clockMin = Math.min(clockMin + 1, 23 * 60 + 54); }
+    var hh = Math.floor(clockMin / 60) % 24, mm = clockMin % 60; $("clock").firstChild.nodeValue = hh + ":" + (mm < 10 ? "0" : "") + mm;
+    var pn = inBed ? "Bedroom" : placeName(); if ($("place").firstChild.nodeValue !== pn) $("place").firstChild.nodeValue = pn;
+    if (dialog.open) {
+      var full = dialog.lines[dialog.i];
+      if (dialog.typed < full.length) { dialog.typed = Math.min(full.length, dialog.typed + dt * 55); $("line").textContent = full.slice(0, Math.floor(dialog.typed)); }
+    }
+    renderer.setRenderTarget(irTarget); renderer.render(scene, irCam); renderer.setRenderTarget(null);
+    renderer.render(scene, camera);
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
