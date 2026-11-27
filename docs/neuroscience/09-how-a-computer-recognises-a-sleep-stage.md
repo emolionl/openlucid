@@ -54,6 +54,10 @@ None of this is live in OpenLucid yet. Two separate things are true at once, and
 
 When OpenLucid's own staging checkpoint lands, this lesson gets a real hands-on lab section using actual recorded data.
 
+### Hands-on now: open a real scored night (Lab 9a)
+
+Until then, you can start with a free, already-scored night from someone else's study. [Lab 9a: Open a real night](/labs/open-a-night/) opens a recording from the Sleep-EDF Expanded database (PhysioNet) in your browser. You see every channel (EEG, EOG, chin EMG and more), what each field in the file means, and the technician's hypnogram on top. There is no model in it yet, on purpose: it shows the two things every classifier above is trained on, a signal and a human's answer. Your files stay in your browser. Like this lesson, the lab is not yet verified.
+
 ---
 
 ## Going deeper (optional, code-level — for contributors)
@@ -116,7 +120,7 @@ You can explain, without looking anything up: the four-step pipeline (epoch → 
 
 ## What this doesn't show
 
-- No hands-on lab with real data yet — OpenLucid's own staging checkpoint hasn't landed.
+- No hands-on lab with OpenLucid's own data yet: OpenLucid's own staging checkpoint hasn't landed. Lab 9a uses an open Sleep-EDF night instead and does not train a model.
 - ezscore-f and eegFloss are both preprints as of writing, not yet peer-reviewed; described here as what their authors report, not as settled, certified findings. The "Going deeper" architecture and pipeline details were read directly from each paper's full text (not an abstract or secondary summary), but the reported performance numbers themselves are the authors' own, not independently reproduced here.
 - None of the three models' raw training data is available to us — only the trained model files (DreamentoScorer) or the published description of the pipeline (eegUsability, ezscore-f). You could re-run DreamentoScorer's exact training code today; reproducing eegUsability or ezscore-f from scratch means collecting and labelling your own dataset at a similar scale, or getting a data-sharing agreement with the lab.
 - This chapter describes the tools as published. Nothing here is a commitment about which of them OpenLucid ends up using, or how — that's decided jointly with the lab as the relevant research phase actually starts.
@@ -130,3 +134,4 @@ You can explain, without looking anything up: the four-step pipeline (epoch → 
 - Vallat and Walker (2021), *An open-source, high-performance tool for automated sleep staging*, eLife 10:e70092 (YASA): <https://doi.org/10.7554/eLife.70092>
 - Dreamento source code, `DreamentoScorer/DreamentoScorer.py` (feature selection and training pipeline read directly, not from secondary description): <https://github.com/dreamento/dreamento>
 - eegFloss source code and model variants: <https://github.com/Niloy333/eegFloss>
+- Sleep-EDF Expanded (Lab 9a data), PhysioNet, Open Data Commons Attribution License v1.0: <https://doi.org/10.13026/C2X676>. Original paper: Kemp, Zwinderman, Tuk, Kamphuisen and Oberyé (2000), IEEE Transactions on Biomedical Engineering 47(9):1185–1194.
