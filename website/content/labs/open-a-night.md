@@ -1,6 +1,8 @@
 ---
 title: "Lab 9a: Open a real night"
-description: "Open a real sleep recording (EDF) in your browser, see every channel, and learn what is inside the file, where it comes from, and how the picture is drawn. No model yet."
+heading: "Open a real night"
+short: "Lab 9a"
+description: "Before any model: what a sleep recording actually is, what comes inside the file, and how a screen turns it into lines you can read."
 layout: "single"
 verify: true
 crumb:
@@ -18,8 +20,7 @@ tldr:
 
 We use one night from **Sleep-EDF Expanded**, a free database on PhysioNet. Download these two files (about 48 MB and 5 kB):
 
-- [SC4001E0-PSG.edf](https://physionet.org/files/sleep-edfx/1.0.0/sleep-cassette/SC4001E0-PSG.edf): the **signal**. "PSG" is polysomnography: brain, eyes, muscle and more, recorded together.
-- [SC4001EC-Hypnogram.edf](https://physionet.org/files/sleep-edfx/1.0.0/sleep-cassette/SC4001EC-Hypnogram.edf): the **answer**. A technician looked at the signal and wrote down a sleep stage for every 30 seconds.
+{{< edf-lab "files" >}}
 
 The name is a code: `SC` is the Sleep Cassette study, `00` the subject number and `1` the night. In the hypnogram's name, the eighth letter (`C` here) tells you which technician scored it. Any other `.edf` file works too, for example a different night from the same database.
 

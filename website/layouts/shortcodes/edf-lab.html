@@ -2,7 +2,12 @@
      {{< edf-lab "drop" >}} file picker · "viewer" the channels · "headers" / "signals" / "hypnogram"
      what the loaded files say. */}}
 {{ $part := .Get 0 }}
-{{ if eq $part "drop" }}
+{{ if eq $part "files" }}
+<div class="edf-files">
+  <div class="edf-filecard"><b><a href="https://physionet.org/files/sleep-edfx/1.0.0/sleep-cassette/SC4001E0-PSG.edf">SC4001E0-PSG.edf</a></b><p>The signal. "PSG" is polysomnography: brain, eyes, muscle and more, recorded together.</p></div>
+  <div class="edf-filecard"><b><a href="https://physionet.org/files/sleep-edfx/1.0.0/sleep-cassette/SC4001EC-Hypnogram.edf">SC4001EC-Hypnogram.edf</a></b><p>The answer. A technician looked at the signal and wrote down a sleep stage for every 30 seconds.</p></div>
+</div>
+{{ else if eq $part "drop" }}
 <label class="edf-drop" id="drop" tabindex="0">
   <input type="file" id="pick" accept=".edf,.EDF" multiple hidden>
   <strong>Drop both .edf files here, or click to choose</strong>

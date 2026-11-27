@@ -1,58 +1,82 @@
 {{/* A hands-on lab: the site's header and footer, the verification label from the review system,
      the text from Markdown (so reviewers can anchor claims to it), and interactive parts placed
-     with the edf-lab shortcode. Script: assets/js/edf-lab.js. */}}
+     with the edf-lab shortcode. Script: assets/js/edf-lab.js.
+     Look: the lab keeps its own design (darker night background, IBM Plex, green accent), set
+     on .edflab below, between the site's own header and footer. */}}
 {{ define "main" }}
-<div class="page edflab">
-  <article>
-    {{ with .Params.crumb }}<p class="crumb"><a href="{{ .url }}">‹ {{ .title }}</a></p>{{ end }}
-    <h1 class="page-title">{{ .Title }}</h1>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<div class="edflab">
+  <div class="lab-wrap">
+    {{ with .Params.crumb }}<div class="lab-crumb"><a href="/course/">Course</a> › <a href="{{ .url }}">{{ .title }}</a> › {{ $.Params.short | default "Lab" }}</div>{{ end }}
+    <h1>{{ .Params.heading | default .Title }}</h1>
+    {{ with .Description }}<p class="lab-lede">{{ . }}</p>{{ end }}
     {{ partial "verification-label.html" . }}
     {{ with .Params.tldr }}
-    <section class="tldr" aria-label="In short">
-      <h2>In short</h2>
-      <ul>{{ range . }}<li>{{ . | markdownify }}</li>{{ end }}</ul>
-    </section>
-    {{ else }}{{ with .Description }}<p class="page-lede">{{ . }}</p>{{ end }}{{ end }}
-    <div class="prose">{{ .Content }}</div>
-  </article>
+    <div class="lab-tldr" aria-label="In short"><ul>{{ range . }}<li>{{ . | markdownify }}</li>{{ end }}</ul></div>
+    {{ end }}
+    <div class="lab-text">{{ .Content }}</div>
+  </div>
 </div>
 <style>
-/* Lab colours, read by the canvas code too (edf-lab.js css()). */
+/* Lab tokens, also read by the canvas code (edf-lab.js css()). */
 .edflab{
-  --W:#f2c14e; --N1:#7fd1c7; --N2:#5b9bd5; --N3:#6f7cff; --REM:#e05d9a; --UNK:#6b7280;
-  --trace:#d6dbf0; --dim:var(--muted); --ink:var(--text); --accent:var(--lavender); --panel2:var(--bg-raised); --panel:var(--bg-card);
-  --body:var(--font);
+  --bg:#0a0d13; --panel:#111620; --panel2:#161c28; --ink:#e7ebf2; --dim:#94a0b4; --line:rgba(150,175,215,.18);
+  --accent:#7dd3a8; --warn:#ffb454;
+  --W:#f2c14e; --N1:#7fd1c7; --N2:#5b9bd5; --N3:#4c6ef5; --REM:#e05d9a; --UNK:#6b7280; --trace:#cfd8e6;
+  --mono:"IBM Plex Mono",ui-monospace,"Cascadia Mono",monospace; --body:"IBM Plex Sans","Segoe UI",system-ui,sans-serif;
+  background:var(--bg); color:var(--ink); font:16px/1.6 var(--body);
 }
-/* The viewer breaks out of the reading column, centred on it. */
-.edf-viewer{position:relative;left:50%;transform:translateX(-50%);width:min(1100px,calc(100vw - 32px))}
+.edflab a{color:var(--accent)}
+.lab-wrap{max-width:760px;margin:0 auto;padding:28px 16px 64px}
+.lab-crumb{font:500 .8rem var(--mono);color:var(--dim)} .lab-crumb a{color:var(--dim)}
+.edflab h1{font-family:var(--body);font-size:clamp(1.9rem,5vw,2.6rem);line-height:1.1;margin:.4em 0 .3em;color:var(--ink)}
+.edflab h2{font-family:var(--body);font-size:1.35rem;margin:2.2em 0 .5em;color:var(--ink)}
+.edflab h3{font-family:var(--body);font-size:1.05rem;margin:1.6em 0 .4em;color:var(--ink)}
+.edflab p{margin:.6em 0}
+.lab-lede{font-size:1.1rem;color:var(--dim)}
+.lab-tldr{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 18px;margin:18px 0}
+.lab-tldr ul{margin:.3em 0;padding-left:1.2em}
+.lab-text ul{padding-left:1.2em}
+.lab-text li{margin:.25em 0}
+.lab-text blockquote{margin:14px 0;border-left:3px solid var(--warn);padding:4px 12px;color:var(--dim)}
+.lab-text blockquote p{margin:0}
+.lab-text code,.edflab .mono{font-family:var(--mono);font-size:.9em}
+.lab-text p>code:only-child{display:block;padding:8px 12px;background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow-x:auto}
+.edflab .verify{margin:16px 0}
 .edf-files{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0}
 @media (max-width:640px){.edf-files{grid-template-columns:1fr}}
-.edf-filecard{background:var(--bg-card);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.edf-filecard{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
 .edf-filecard b{font-family:var(--mono);font-size:.85rem;word-break:break-all}
-.edf-filecard p{margin:.3em 0 0;font-size:.92rem;color:var(--muted)}
-.edf-drop{display:grid;place-items:center;text-align:center;gap:6px;border:2px dashed var(--line);border-radius:16px;padding:28px 16px;background:var(--bg-card);cursor:pointer;margin:14px 0}
-.edf-drop.over,.edf-drop:hover{border-color:var(--lavender)}
-.edf-drop small{color:var(--muted)}
-.edf-status{font:400 .85rem var(--mono);color:var(--muted);min-height:1.4em}
-.edf-status.err{color:var(--moonlight)}
-.edf-viewer{background:var(--bg-card);border:1px solid var(--line);border-radius:16px;padding:12px;margin:18px 0}
+.edf-filecard p{margin:.3em 0 0;font-size:.92rem;color:var(--dim)}
+.edf-drop{display:grid;place-items:center;text-align:center;gap:8px;border:2px dashed var(--line);border-radius:14px;padding:28px 16px;background:var(--panel);cursor:pointer;transition:border-color .15s;margin:14px 0 0}
+.edf-drop.over,.edf-drop:hover{border-color:var(--accent)}
+.edf-drop strong{font-size:1.05rem}
+.edf-drop small{color:var(--dim)}
+.edf-status{font:400 .85rem var(--mono);color:var(--dim);margin-top:8px;min-height:1.4em}
+.edf-status.err{color:var(--warn)}
+/* The viewer breaks out of the reading column, centred on it. */
+.edf-viewer{position:relative;left:50%;transform:translateX(-50%);width:min(1248px,calc(100vw - 32px));background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px;margin:12px 0}
 .edf-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
 .edf-bar .grow{flex:1}
-.edf-viewer button,.edf-viewer select{font:500 .85rem var(--mono);color:var(--text);background:var(--bg-raised);border:1px solid var(--line);border-radius:8px;padding:7px 11px;cursor:pointer;min-height:36px}
-.edf-viewer button:hover{border-color:var(--lavender)}
+.edf-viewer button,.edf-viewer select{font:500 .85rem var(--mono);color:var(--ink);background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:7px 11px;cursor:pointer;min-height:36px}
+.edf-viewer button:hover{border-color:var(--accent)}
+.edflab button:focus-visible,.edflab select:focus-visible,.edf-drop:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .edf-where{font:500 .85rem var(--mono)}
-.stagepill{display:inline-block;font:600 .8rem var(--mono);padding:3px 9px;border-radius:999px;color:#0c1124}
+.stagepill{display:inline-block;font:600 .8rem var(--mono);padding:3px 9px;border-radius:999px;color:#0a0d13}
 .edf-viewer canvas{display:block;width:100%}
-#hypno{height:96px;cursor:pointer;border-radius:8px;background:var(--bg-raised)}
-#traces{margin-top:10px;border-radius:8px;background:var(--bg-raised);touch-action:pan-y}
-.edf-legend{display:flex;flex-wrap:wrap;gap:12px;font:400 .78rem var(--mono);color:var(--muted);margin-top:8px}
+#hypno{height:96px;cursor:pointer;border-radius:8px;background:var(--panel2)}
+#traces{margin-top:10px;border-radius:8px;background:var(--panel2);touch-action:pan-y}
+.edf-legend{display:flex;flex-wrap:wrap;gap:12px;font:400 .78rem var(--mono);color:var(--dim);margin-top:8px}
 .edf-legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;background:var(--c);vertical-align:-1px}
-.drawinfo{font:400 .8rem var(--mono);color:var(--muted);margin-top:8px}
-.edf-out .tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:14px;background:var(--bg-card);margin:10px 0}
-.edf-out table{margin:0;display:table}
+.drawinfo{font:400 .8rem var(--mono);color:var(--dim);margin-top:8px}
+.edf-out .tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--panel);margin:10px 0}
+.edf-out table{width:100%;border-collapse:collapse;font-size:.9rem;margin:0}
+.edf-out th,.edf-out td{text-align:left;vertical-align:top;padding:7px 8px;border-bottom:1px solid var(--line)}
+.edf-out th{color:var(--dim);font-weight:500;font-size:.8rem;text-transform:uppercase;letter-spacing:.04em}
 .edf-out td.v{font-family:var(--mono);font-size:.82rem;white-space:pre-wrap;word-break:break-all}
-.edf-out .mono{font-family:var(--mono);font-size:.85em}
-.edf-out .note,.edf-wait{border-left:3px solid var(--moonlight);padding:4px 12px;color:var(--muted)}
+.edf-out .note,.edf-wait{border-left:3px solid var(--warn);padding:4px 12px;color:var(--dim)}
+.lab-text .edf-next{border-left:3px solid var(--warn);padding:4px 12px;color:var(--dim)}
 .hidden{display:none!important}
 </style>
 {{ $js := resources.Get "js/edf-lab.js" | minify | fingerprint }}
