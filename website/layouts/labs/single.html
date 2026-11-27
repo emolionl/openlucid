@@ -117,6 +117,12 @@
 /* Lab 8a figures, and the live spectrum under the 9a viewer */
 .sl-fig{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:14px 0}
 .sl-fig canvas{display:block;width:100%}
+.eh canvas{height:440px;cursor:grab;touch-action:pan-y}
+.eh-pairs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.eh-pairs button{font:500 .85rem var(--body);color:var(--ink);background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:7px 11px;cursor:pointer;min-height:36px}
+.eh-pairs button.on{border-color:var(--accent);background:rgba(125,211,168,.14)}
+.eh-info{font-size:.93rem;margin:8px 0 0}
+@media (max-width:760px){.eh canvas{height:320px}}
 .sl-ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px;font-size:.9rem}
 .sl-ctl select{font:500 .85rem var(--mono);color:var(--ink);background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:6px 10px;min-height:36px}
 #sl-bytes td.v{white-space:nowrap;word-break:normal}
@@ -129,9 +135,12 @@
 .edf-spec th{color:var(--dim);font-weight:500;font-size:.75rem}
 .edf-spec td.v{font-family:var(--mono)}
 </style>
+<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.160.0/examples/jsm/"}}</script>
 {{ if eq .Params.lab "signal" }}
 {{ $sl := resources.Get "js/signal-lab.js" | minify | fingerprint }}
 <script src="{{ $sl.RelPermalink }}" integrity="{{ $sl.Data.Integrity }}" defer></script>
+{{ $eh := resources.Get "js/electrode-head.js" | minify | fingerprint }}
+<script type="module" src="{{ $eh.RelPermalink }}" integrity="{{ $eh.Data.Integrity }}"></script>
 {{ else }}
 {{ $js := resources.Get "js/edf-lab.js" | minify | fingerprint }}
 <script src="{{ $js.RelPermalink }}" integrity="{{ $js.Data.Integrity }}" defer></script>

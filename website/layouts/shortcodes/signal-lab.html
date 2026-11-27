@@ -1,7 +1,18 @@
 {{/* Interactive figures of Lab 8a (assets/js/signal-lab.js).
      {{< signal-lab "trace" >}} · "sampling" · "steps" · "bytes" · "rhythm" · "spectrum" */}}
 {{ $part := .Get 0 }}
-{{ if eq $part "trace" }}
+{{ if eq $part "head" }}
+<div class="sl-fig eh" id="eh">
+  <div class="eh-pairs" role="group" aria-label="Choose an electrode pair">
+    <button type="button" data-pair="Pz-Oz">Pz-Oz (this lab)</button>
+    <button type="button" data-pair="Fpz-Cz">Fpz-Cz (the other EEG in the file)</button>
+    <button type="button" data-pair="one">Only one electrode?</button>
+  </div>
+  <canvas aria-label="A brain inside a simplified head with the midline electrodes Fpz, Fz, Cz, Pz and Oz"></canvas>
+  <p class="eh-info" aria-live="polite"></p>
+  <p class="sl-cap eh-status"></p>
+</div>
+{{ else if eq $part "trace" }}
 <div class="sl-fig"><canvas id="sl-trace" aria-label="Three seconds of EEG from Pz-Oz, awake"></canvas>
 <p class="sl-cap">3 seconds of EEG Pz-Oz, awake, from night SC4001: 300 numbers drawn as one line.</p></div>
 {{ else if eq $part "sampling" }}
