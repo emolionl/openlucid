@@ -1,0 +1,30 @@
+{{/* Interactive figures of Lab 8a (assets/js/signal-lab.js).
+     {{< signal-lab "trace" >}} · "sampling" · "steps" · "bytes" · "rhythm" · "spectrum" */}}
+{{ $part := .Get 0 }}
+{{ if eq $part "trace" }}
+<div class="sl-fig"><canvas id="sl-trace" aria-label="Three seconds of EEG from Pz-Oz, awake"></canvas>
+<p class="sl-cap">3 seconds of EEG Pz-Oz, awake, from night SC4001: 300 numbers drawn as one line.</p></div>
+{{ else if eq $part "sampling" }}
+<div class="sl-fig">
+  <div class="sl-ctl"><label for="sl-rate">Recorder looks</label>
+    <select id="sl-rate"><option value="100" selected>100 times a second (this file)</option><option value="50">50 times a second</option><option value="25">25 times a second</option><option value="20">20 times a second</option><option value="10">10 times a second</option></select></div>
+  <canvas id="sl-sampling" aria-label="The same two seconds kept at the chosen sampling rate"></canvas>
+  <p class="sl-cap" id="sl-rate-out"></p></div>
+{{ else if eq $part "steps" }}
+<div class="sl-fig">
+  <div class="sl-ctl"><label for="sl-levels">Whole numbers available</label>
+    <select id="sl-levels"><option value="4096" selected>4,096 (this file)</option><option value="256">256</option><option value="32">32</option><option value="8">8</option></select></div>
+  <canvas id="sl-steps" aria-label="One second of EEG rounded to the chosen number of steps"></canvas>
+  <p class="sl-cap" id="sl-levels-out"></p></div>
+{{ else if eq $part "bytes" }}
+<div class="edf-out"><div class="tablewrap"><table id="sl-bytes"></table></div></div>
+<p class="sl-cap" id="sl-bytes-calc"></p>
+<p class="sl-cap" id="sl-bytes-check"></p>
+{{ else if eq $part "rhythm" }}
+<div class="sl-fig"><canvas id="sl-rhythm" aria-label="Two seconds awake and two seconds in deep sleep, with every upward pass through the middle marked"></canvas>
+<p class="sl-cap">Each red mark is one place where the line goes up through its middle: one mark per wave. The lighter band is the first second.</p></div>
+{{ else if eq $part "spectrum" }}
+<div class="sl-fig"><canvas id="sl-spectrum" aria-label="Spectrum of a whole 30-second page, awake and in deep sleep"></canvas>
+<div class="edf-out"><div class="tablewrap"><table id="sl-shares"></table></div></div>
+<p class="sl-cap">Share of the power between 0.5 and 30 Hz in each band, for the whole 30-second page.</p></div>
+{{ end }}

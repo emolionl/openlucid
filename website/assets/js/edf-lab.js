@@ -324,6 +324,49 @@ function draw() {
   const step = S.win <= 30 ? 5 : S.win <= 120 ? 30 : S.win <= 600 ? 60 : 600;
   for (let s = Math.ceil(t0 / step) * step; s <= t1; s += step) { const x = lx + (s - t0) / S.win * W; g.fillText(S.win <= 120 ? "+" + (s - t0) + "s" : clock(s).slice(0, 5), x - 10, H - 5); }
   $("drawinfo").textContent = info.join(" · ");
+  drawSpectrum();
+}
+
+// ---------- live spectrum of the EEG channels in the window (as in Lab 8a) ----------
+// Welch's method: 4-second Hann-windowed pieces, half overlapping, power per frequency averaged.
+// Bands: YASA's defaults (yasa.bandpower, v0.8.1).
+const BANDS = [["delta", 0.5, 4], ["theta", 4, 8], ["alpha", 8, 12], ["sigma", 12, 16], ["beta", 16, 30]];
+function welch(s, i0, i1) {
+  const fs = s.fs, n = Math.round(4 * fs); if (i1 - i0 < n) return null;
+  const kmax = Math.floor(30 * n / fs), hann = new Float64Array(n);
+  let wsum = 0; for (let j = 0; j < n; j++) { hann[j] = 0.5 - 0.5 * Math.cos(2 * Math.PI * j / (n - 1)); wsum += hann[j] * hann[j]; }
+  const starts = []; for (let a = i0; a + n <= i1; a += n / 2) starts.push(a);
+  const use = starts.length > 40 ? starts.filter((_, k) => k % Math.ceil(starts.length / 40) === 0) : starts; // long windows: an even sample of pieces
+  const P = new Float64Array(kmax + 1), seg = new Float64Array(n), cosT = [], sinT = [];
+  for (let k = 0; k <= kmax; k++) { const c = new Float64Array(n), sn = new Float64Array(n); for (let j = 0; j < n; j++) { c[j] = Math.cos(2 * Math.PI * k * j / n); sn[j] = Math.sin(2 * Math.PI * k * j / n); } cosT.push(c); sinT.push(sn); }
+  for (const a of use) {
+    let m = 0; for (let j = 0; j < n; j++) { seg[j] = s.data[a + j] * s.gain + s.offset; m += seg[j]; } m /= n;
+    for (let j = 0; j < n; j++) seg[j] = (seg[j] - m) * hann[j];
+    for (let k = 0; k <= kmax; k++) { let re = 0, im = 0; const c = cosT[k], sn = sinT[k]; for (let j = 0; j < n; j++) { re += seg[j] * c[j]; im -= seg[j] * sn[j]; } P[k] += (re * re + im * im) * (k === 0 ? 1 : 2) / (fs * wsum); }
+  }
+  for (let k = 0; k <= kmax; k++) P[k] /= use.length;
+  return { f: Array.from({ length: kmax + 1 }, (_, k) => k * fs / n), p: P, pieces: use.length };
+}
+function drawSpectrum() {
+  const c = $("spec"); if (!c || !S.psg) return;
+  const eegs = S.psg.signals.filter((s) => /eeg/i.test(s.label) && s.fs >= 60).slice(0, 2);
+  const cols = ["--accent", "--REM"];
+  const specs = eegs.map((s) => welch(s, Math.floor(S.t0 * s.fs), Math.min(s.data.length, Math.floor((S.t0 + S.win) * s.fs))));
+  const { g, w, h } = sizeCanvas(c, 200);
+  g.clearRect(0, 0, w, h);
+  const pad = { l: 46, r: 10, t: 20, b: 30 }, lmin = -2, lmax = 3;
+  const X = (f) => pad.l + f / 30 * (w - pad.l - pad.r), Y = (v) => pad.t + (lmax - Math.log10(Math.max(v, 1e-3))) / (lmax - lmin) * (h - pad.t - pad.b);
+  g.font = "10px " + css("--mono");
+  BANDS.forEach(([n, lo, hi], k) => { g.fillStyle = k % 2 ? "rgba(255,255,255,.025)" : "rgba(255,255,255,.055)"; g.fillRect(X(lo), pad.t, X(hi) - X(lo), h - pad.t - pad.b); g.fillStyle = css("--dim"); g.fillText(n, X((lo + hi) / 2) - g.measureText(n).width / 2, 13); });
+  g.strokeStyle = css("--line"); for (let e = lmin; e <= lmax; e++) { const y = Y(10 ** e); g.beginPath(); g.moveTo(pad.l, y); g.lineTo(w - pad.r, y); g.stroke(); g.fillStyle = css("--dim"); g.fillText("1e" + e, 6, y + 4); }
+  for (const f of [0, 5, 10, 15, 20, 25, 30]) g.fillText(f + "", X(f) - 5, h - 16);
+  g.fillText("Hz", w - pad.r - 14, h - 4); g.fillText("µV²/Hz", 6, h - 4);
+  specs.forEach((sp, i) => { if (!sp) return; g.strokeStyle = css(cols[i]); g.lineWidth = 1.8; g.beginPath(); sp.f.forEach((f, k) => { if (f < 0.25) return; const x = X(f), y = Y(sp.p[k]); k > 1 ? g.lineTo(x, y) : g.moveTo(x, y); }); g.stroke(); });
+  const share = (sp) => { let tot = 0; sp.f.forEach((f, k) => { if (f >= 0.5 && f < 30) tot += sp.p[k]; }); return BANDS.map(([, lo, hi]) => { let a = 0; sp.f.forEach((f, k) => { if (f >= lo && f < hi) a += sp.p[k]; }); return a / tot; }); };
+  $("spectable").innerHTML = "<tr><th>Share of power</th>" + eegs.map((s, i) => `<th style="color:${css(cols[i])}">${esc(s.label)}</th>`).join("") + "</tr>" +
+    BANDS.map(([n, lo, hi], b) => `<tr><td>${n} <span style="color:var(--dim)">${lo}–${hi} Hz</span></td>` + specs.map((sp) => `<td class="v">${sp ? (100 * share(sp)[b]).toFixed(0) + "%" : "–"}</td>`).join("") + "</tr>").join("");
+  const st = S.win === 30 ? stageAt(S.t0) : null;
+  $("specinfo").textContent = (specs[0] ? `Spectrum of this window (${specs[0].pieces} pieces of 4 s, Welch's method)` : "Window too short") + (st ? ` · technician: ${st}` : "") + ". How this works: Lab 8a.";
 }
 
 // ---------- wiring ----------

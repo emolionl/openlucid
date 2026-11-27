@@ -42,7 +42,6 @@
 .lab-text blockquote{margin:14px 0;border-left:3px solid var(--warn);padding:4px 12px;color:var(--dim)}
 .lab-text blockquote p{margin:0}
 .lab-text code,.edflab .mono{font-family:var(--mono);font-size:.9em}
-.lab-text p>code:only-child{display:block;padding:8px 12px;background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow-x:auto}
 .edflab .verify{margin:16px 0}
 .edf-files{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0}
 @media (max-width:640px){.edf-files{grid-template-columns:1fr}}
@@ -115,9 +114,28 @@
   .edf-game canvas{height:340px}
   .eg-panel{position:static;width:auto;max-height:none;border-radius:0;border-width:1px 0 0}
 }
+/* Lab 8a figures, and the live spectrum under the 9a viewer */
+.sl-fig{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:14px 0}
+.sl-fig canvas{display:block;width:100%}
+.sl-ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px;font-size:.9rem}
+.sl-ctl select{font:500 .85rem var(--mono);color:var(--ink);background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:6px 10px;min-height:36px}
+#sl-bytes td.v{white-space:nowrap;word-break:normal}
+.sl-cap{font:400 .8rem var(--mono);color:var(--dim);margin:6px 0 0}
+.edf-spec{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:12px;margin-top:10px;align-items:start}
+@media (max-width:760px){.edf-spec{grid-template-columns:1fr}}
+.edf-spec canvas{border-radius:8px;background:var(--panel2)}
+.edf-spec table{width:100%;border-collapse:collapse;font-size:.82rem}
+.edf-spec th,.edf-spec td{text-align:left;padding:4px 6px;border-bottom:1px solid var(--line)}
+.edf-spec th{color:var(--dim);font-weight:500;font-size:.75rem}
+.edf-spec td.v{font-family:var(--mono)}
 </style>
+{{ if eq .Params.lab "signal" }}
+{{ $sl := resources.Get "js/signal-lab.js" | minify | fingerprint }}
+<script src="{{ $sl.RelPermalink }}" integrity="{{ $sl.Data.Integrity }}" defer></script>
+{{ else }}
 {{ $js := resources.Get "js/edf-lab.js" | minify | fingerprint }}
 <script src="{{ $js.RelPermalink }}" integrity="{{ $js.Data.Integrity }}" defer></script>
 {{ $game := resources.Get "js/edf-game.js" | minify | fingerprint }}
 <script type="module" src="{{ $game.RelPermalink }}" integrity="{{ $game.Data.Integrity }}"></script>
+{{ end }}
 {{ end }}

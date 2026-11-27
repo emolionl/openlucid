@@ -54,6 +54,10 @@
   <canvas id="traces" aria-label="All channels for the current window"></canvas>
   <div class="drawinfo" id="drawinfo"></div>
   <div class="drawinfo">Keys: ← → move one page · click the hypnogram to jump.</div>
+  <div class="edf-spec">
+    <div><canvas id="spec" aria-label="Spectrum of the EEG channels in the current window"></canvas></div>
+    <div><table id="spectable"></table><p class="drawinfo" id="specinfo"></p></div>
+  </div>
 </div>
 {{ else if eq $part "headers" }}
 <div class="edf-out" id="headers"><p class="edf-wait">Open the files above and your file's header appears here, field by field.</p></div>

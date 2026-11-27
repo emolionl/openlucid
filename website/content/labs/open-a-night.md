@@ -4,7 +4,9 @@ heading: "Open a real night"
 short: "Lab 9a"
 description: "Before any model: what a sleep recording actually is, what comes inside the file, and how a screen turns it into lines you can read."
 layout: "single"
+lab: "edf"
 verify: true
+weight: 2
 crumb:
   title: "9. How does a computer recognise a sleep stage?"
   url: "/course/09-how-a-computer-recognises-a-sleep-stage/"
@@ -15,6 +17,8 @@ tldr:
 ---
 
 > Educational, not medical advice.
+
+New to this? Start with [Lab 8a: From electrode to bytes](/labs/from-electrode-to-bytes/): what one electrode records, how it becomes numbers and bytes, and how you see alpha or deep sleep in those numbers. This lab then opens the whole file.
 
 ## 1. Walk through a real file
 
@@ -43,6 +47,7 @@ The name is a code: `SC` is the Sleep Cassette study, `00` the subject number an
 - Press **first N3**. Look at the two EEG lines: big, slow waves. Then press **first REM**: small, fast EEG, the EOG line moves in sharp jumps, and the EMG line stays low.
 - Switch to **1 hour** and step through the night. Watch the stage colours above change while the EEG changes shape below.
 - Look at the EMG line in Sleep-EDF: it moves in steps. That is not a bug. This channel is stored at 1 Hz, so you see one value per second.
+- Under the channels is the **spectrum** of the two EEG channels for the window you're looking at, with the share of each band ([Lab 8a](/labs/from-electrode-to-bytes/) explains how it's computed). Click page 1750 in the morning (06:47, scored W): Pz-Oz at the back of the head has 54% alpha, Fpz-Cz on the forehead only 5%. Then press **first N3** and watch delta take over on both.
 - Look at the whole hypnogram: the night is a small part of the recording. These recordings were made at home over about 20 hours, so most of the file is daytime wake. Before training anything, you first have to find the night.
 
 ## 4. What came inside the files
