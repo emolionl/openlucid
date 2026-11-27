@@ -1,199 +1,4 @@
-<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Open a Real Night</title>
-<meta name="description" content="Lab: open a real sleep recording (EDF) in your browser, see every channel, and learn what is inside the file, where it comes from, and how the picture is drawn. No model yet.">
-<link rel="icon" href="/favicon-32.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
-<style>
-/* Layout: one reading column for the explanations; the viewer breaks out to full width. Dark by default (night), light theme supported. */
-*,*::before,*::after{box-sizing:border-box}
-:root{
-  --bg:#0a0d13; --panel:#111620; --panel2:#161c28; --ink:#e7ebf2; --dim:#94a0b4; --line:rgba(150,175,215,.18);
-  --accent:#7dd3a8; --warn:#ffb454;
-  --W:#f2c14e; --N1:#7fd1c7; --N2:#5b9bd5; --N3:#4c6ef5; --REM:#e05d9a; --UNK:#6b7280;
-  --trace:#cfd8e6;
-  --mono:"IBM Plex Mono",ui-monospace,"Cascadia Mono",monospace; --body:"IBM Plex Sans","Segoe UI",system-ui,sans-serif;
-  color-scheme:dark;
-}
-@media (prefers-color-scheme:light){:root:not([data-theme="dark"]){
-  --bg:#f7f8fa; --panel:#ffffff; --panel2:#eef1f5; --ink:#141922; --dim:#5a6577; --line:rgba(30,45,70,.14);
-  --accent:#16865a; --warn:#b45309; --trace:#1f2937; color-scheme:light;
-}}
-:root[data-theme="light"]{--bg:#f7f8fa; --panel:#ffffff; --panel2:#eef1f5; --ink:#141922; --dim:#5a6577; --line:rgba(30,45,70,.14); --accent:#16865a; --warn:#b45309; --trace:#1f2937; color-scheme:light}
-html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 var(--body)}
-a{color:var(--accent)}
-.wrap{max-width:760px;margin:0 auto;padding:28px 16px 64px}
-.wide{max-width:1280px;margin:0 auto;padding:0 16px}
-.crumb{font:500 .8rem var(--mono);color:var(--dim)} .crumb a{color:var(--dim)}
-h1{font-size:clamp(1.9rem,5vw,2.6rem);line-height:1.1;margin:.4em 0 .3em}
-h2{font-size:1.35rem;margin:2.2em 0 .5em}
-h3{font-size:1.05rem;margin:1.6em 0 .4em}
-p{margin:.6em 0}
-.lede{font-size:1.1rem;color:var(--dim)}
-.tldr{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 18px;margin:18px 0}
-.tldr ul{margin:.3em 0;padding-left:1.2em}
-.note{border-left:3px solid var(--warn);padding:4px 12px;color:var(--dim);margin:14px 0}
-code,.mono{font-family:var(--mono);font-size:.9em}
-.files{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0}
-@media (max-width:640px){.files{grid-template-columns:1fr}}
-.filecard{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
-.filecard b{font-family:var(--mono);font-size:.85rem;word-break:break-all}
-.filecard p{margin:.3em 0 0;font-size:.92rem;color:var(--dim)}
-.drop{display:grid;place-items:center;text-align:center;gap:8px;border:2px dashed var(--line);border-radius:14px;padding:28px 16px;background:var(--panel);cursor:pointer;transition:border-color .15s}
-.drop.over,.drop:hover{border-color:var(--accent)}
-.drop strong{font-size:1.05rem}
-.drop small{color:var(--dim)}
-.status{font:400 .85rem var(--mono);color:var(--dim);margin-top:8px;min-height:1.4em}
-.status.err{color:var(--warn)}
-table{width:100%;border-collapse:collapse;font-size:.9rem;margin:10px 0}
-th,td{text-align:left;vertical-align:top;padding:7px 8px;border-bottom:1px solid var(--line)}
-th{color:var(--dim);font-weight:500;font-size:.8rem;text-transform:uppercase;letter-spacing:.04em}
-td.v{font-family:var(--mono);font-size:.82rem;white-space:pre-wrap;word-break:break-all}
-.tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
-.tablewrap table{margin:0}
-.viewer{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px;margin:12px 0}
-.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
-.bar .grow{flex:1}
-button,select{font:500 .85rem var(--mono);color:var(--ink);background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:7px 11px;cursor:pointer;min-height:36px}
-button:hover{border-color:var(--accent)}
-button:focus-visible,select:focus-visible,.drop:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.where{font:500 .85rem var(--mono)}
-.stagepill{display:inline-block;font:600 .8rem var(--mono);padding:3px 9px;border-radius:999px;color:#0a0d13}
-canvas{display:block;width:100%}
-#hypno{height:96px;cursor:pointer;border-radius:8px;background:var(--panel2)}
-#traces{margin-top:10px;border-radius:8px;background:var(--panel2);touch-action:pan-y}
-.legend{display:flex;flex-wrap:wrap;gap:12px;font:400 .78rem var(--mono);color:var(--dim);margin-top:8px}
-.legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;background:var(--c);vertical-align:-1px}
-.drawinfo{font:400 .8rem var(--mono);color:var(--dim);margin-top:8px}
-.chips{display:flex;flex-wrap:wrap;gap:6px}
-.hidden{display:none!important}
-.src li{margin:.4em 0;font-size:.92rem}
-.unverified{border:1px solid rgba(255,110,110,.45);background:rgba(255,110,110,.10);border-radius:12px;padding:10px 14px;margin:16px 0}
-.unverified summary{display:flex;gap:10px;align-items:baseline;cursor:pointer;list-style:none}
-.unverified summary::-webkit-details-marker{display:none}
-.unverified .vicon{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#ff8f8f;color:#111;font-weight:700;font-size:.8rem;flex:none}
-.unverified strong{color:#ff8f8f}
-:root[data-theme="light"] .unverified strong{color:#b42318}
-@media (prefers-color-scheme:light){:root:not([data-theme="dark"]) .unverified strong{color:#b42318}}
-.unverified .vmore{margin-left:auto;font:500 .78rem var(--mono);color:var(--dim);white-space:nowrap}
-.unverified p{font-size:.92rem;color:var(--dim);margin:.6em 0 .2em}
-footer{color:var(--dim);font-size:.85rem;margin-top:40px;border-top:1px solid var(--line);padding-top:14px}
-</style>
-</head>
-<body>
-<div class="wrap">
-  <div class="crumb"><a href="/course/">Course</a> › <a href="/course/09-how-a-computer-recognises-a-sleep-stage/">9. How does a computer recognise a sleep stage?</a> › Lab 9a</div>
-  <h1>Open a real night</h1>
-  <p class="lede">Before any model: what a sleep recording actually is, what comes inside the file, and how a screen turns it into lines you can read.</p>
-
-  <details class="unverified">
-    <summary><span class="vicon" aria-hidden="true">!</span><span><strong>Not yet verified.</strong> The sources on this page haven't been checked against the originals by a reviewer yet.</span><span class="vmore">What this means</span></summary>
-    <p>Until someone checks them, treat the claims and figures here as unverified. Claude read the source pages (PhysioNet, the EDF and EDF+ specs) and checked the numbers against the files themselves, but no person has signed off on this text. When the page changes, it needs checking again. <a href="/course/how-to-verify-a-source/">How to verify a source</a>.</p>
-  </details>
-
-  <div class="tldr"><ul>
-    <li>A scored sleep recording comes as <b>two files</b>: the <b>signal</b> (voltages from electrodes, all night) and the <b>hypnogram</b> (a trained person's answer: which stage each 30-second page is).</li>
-    <li>There is <b>no model on this page</b>. The hypnogram was made by a human. Every sleep-staging model, from DreamentoScorer to ezscore-f, is trained on pairs like these: signal plus a human's answer.</li>
-    <li>Your files never leave your computer. The page reads them in your browser; nothing is uploaded anywhere.</li>
-  </ul></div>
-
-  <h2>1. Get the files</h2>
-  <p>We use one night from <b>Sleep-EDF Expanded</b>, a free database on PhysioNet. Download these two files (about 48&nbsp;MB and 5&nbsp;kB):</p>
-  <div class="files">
-    <div class="filecard"><b><a href="https://physionet.org/files/sleep-edfx/1.0.0/sleep-cassette/SC4001E0-PSG.edf">SC4001E0-PSG.edf</a></b><p>The signal. "PSG" is polysomnography: brain, eyes, muscle and more, recorded together.</p></div>
-    <div class="filecard"><b><a href="https://physionet.org/files/sleep-edfx/1.0.0/sleep-cassette/SC4001EC-Hypnogram.edf">SC4001EC-Hypnogram.edf</a></b><p>The answer. A technician looked at the signal and wrote down a sleep stage for every 30 seconds.</p></div>
-  </div>
-  <p>The name is a code: <code>SC</code> = the Sleep Cassette study, then <code>4</code>, then <code>00</code> = subject number, <code>1</code> = night 1. In the hypnogram's name, the eighth letter (<code>C</code> here) tells you which technician scored it. Any other <code>.edf</code> file works too, for example a different night from the same database.</p>
-
-  <h2>2. Open them</h2>
-  <label class="drop" id="drop" tabindex="0">
-    <input type="file" id="pick" accept=".edf,.EDF" multiple hidden>
-    <strong>Drop both .edf files here, or click to choose</strong>
-    <small>Signal and hypnogram together, or one at a time. Stays in your browser.</small>
-  </label>
-  <div class="status" id="status" role="status" aria-live="polite"></div>
-</div>
-
-<section id="results" class="hidden">
-  <div class="wide">
-    <div class="viewer">
-      <div class="bar">
-        <button id="prev" aria-label="Previous page">◀</button>
-        <button id="next" aria-label="Next page">▶</button>
-        <select id="win" aria-label="Window length">
-          <option value="30" selected>30 s (one page)</option>
-          <option value="120">2 min</option>
-          <option value="600">10 min</option>
-          <option value="3600">1 hour</option>
-        </select>
-        <span class="where" id="where"></span>
-        <span id="stagebox"></span>
-        <span class="grow"></span>
-        <button id="ampdown" aria-label="Smaller amplitude">amp −</button>
-        <button id="ampup" aria-label="Larger amplitude">amp +</button>
-      </div>
-      <div class="bar chips" id="jumps"></div>
-      <canvas id="hypno" aria-label="Hypnogram of the whole recording. Click to jump."></canvas>
-      <div class="legend">
-        <span style="--c:var(--W)">W wake</span><span style="--c:var(--REM)">REM</span><span style="--c:var(--N1)">N1</span><span style="--c:var(--N2)">N2</span><span style="--c:var(--N3)">N3</span><span style="--c:var(--UNK)">? / movement / no hypnogram</span>
-      </div>
-      <canvas id="traces" aria-label="All channels for the current window"></canvas>
-      <div class="drawinfo" id="drawinfo"></div>
-      <div class="drawinfo">Keys: ← → move one page · click the hypnogram to jump.</div>
-    </div>
-  </div>
-
-  <div class="wrap">
-    <h2>3. What came inside the files</h2>
-    <p>An EDF file (European Data Format, 1992) is simple on purpose: first a block of plain text that describes the recording, then the numbers. Below is exactly what <em>your</em> files say, field by field.</p>
-
-    <h3>The header: the label on the box</h3>
-    <div id="headers"></div>
-
-    <h3>The channels: what each line on the screen is</h3>
-    <p>Each signal has its own small description. The two numbers that decide what you see are the <b>sampling rate</b> (how many measurements per second) and the <b>unit</b>.</p>
-    <div class="tablewrap"><table id="sigtable"></table></div>
-
-    <h3 id="hyph">The hypnogram: the human's answer</h3>
-    <div id="hypinfo"></div>
-
-    <h2>4. How the picture is made</h2>
-    <p><b>Step 1: numbers become volts.</b> Inside the file every measurement is stored as a whole number between a <i>digital minimum</i> and <i>maximum</i> (for 2-byte integers, at most −32768 to 32767). The header also gives the matching <i>physical minimum</i> and <i>maximum</i>. In SC4001E0, the Fpz-Cz EEG is stored as whole numbers from −2048 to 2047, and those stand for −192 to +192&nbsp;µV. Those four numbers set the offset and amplification, so the page maps each stored number on a straight line between them:</p>
-    <p class="mono">volts = (stored − digital_min) × (physical_max − physical_min) / (digital_max − digital_min) + physical_min</p>
-    <p><b>Step 2: the data is in blocks.</b> The file is a row of <i>data records</i>, each the same length (30&nbsp;s in Sleep-EDF). Each record holds the samples of signal 1, then signal 2, and so on. The sampling rate is not written down directly: it is the number of samples per record divided by the record length. That is why EEG comes out at 3000&nbsp;/&nbsp;30&nbsp;s&nbsp;=&nbsp;100&nbsp;Hz and the chin EMG at 30&nbsp;/&nbsp;30&nbsp;s&nbsp;=&nbsp;1&nbsp;Hz.</p>
-    <p><b>Step 3: samples become pixels.</b> A screen is only about a thousand pixels wide. For one 30-second page of EEG that is 3000 samples, so each pixel column covers about 3 samples; for one hour it is 360,000 samples. Drawing only every n-th sample would hide short spikes, so for each pixel column the page draws a vertical line from the <b>lowest to the highest</b> sample in it. The line under the viewer tells you the exact numbers for the window you're looking at.</p>
-    <p><b>Step 4: one scale for the whole night.</b> Each channel gets its height from the whole recording (twice the range between the 1st and 99th percentile of its values, so the largest waves still fit), not from the current window. The ± number next to each label is how far the row reaches up and down. That keeps the scale fixed, so you can actually see the EEG grow large and slow in N3 and stay small and fast in REM. With a scale that re-fits every window, everything would look the same size.</p>
-
-    <h3>Try this</h3>
-    <ul>
-      <li>Press <b>first N3</b>. Look at the two EEG lines: big, slow waves. Then press <b>first REM</b>: small, fast EEG, and the EOG line moves in sharp jumps while the EMG line stays low.</li>
-      <li>Switch to <b>1 hour</b> and step through the night. Watch the stage colours above change while the EEG changes shape below.</li>
-      <li>Look at the EMG line in Sleep-EDF: it moves in steps. That is not a bug. This channel is stored at 1&nbsp;Hz, so you see one value per second.</li>
-      <li>Look at the whole hypnogram: the night is a small part of the recording. These recordings were made at home over about 20 hours, so most of the file is daytime wake. Before training anything, you first have to find the night.</li>
-    </ul>
-
-    <h2>5. Why there is no model here, and why that matters</h2>
-    <p>Nothing on this page predicts anything. The colours in the hypnogram are the technician's decisions, read straight from the second file. That file is what researchers call the <b>ground truth</b>: the answer a model is trained on and later judged against.</p>
-    <p>So the quality of every sleep-staging model starts here: how good is the signal, and how good is the human answer? Two people scoring the same night don't always agree, and a recording full of bad contact or movement gives a model nothing to learn from. The lab tools in <a href="/course/09-how-a-computer-recognises-a-sleep-stage/">lesson 9</a> deal with exactly those two problems: staging (DreamentoScorer, ezscore-f) and checking whether a stretch of signal is usable at all (eegFloss).</p>
-    <p class="note">Coming next: cut out only the night and draw the hypnogram yourself in Python (Lab 9b), turn each 30-second page into numbers (9c), and train a first small model and test it on a night it hasn't seen (9d).</p>
-
-    <h2>Where all of this comes from</h2>
-    <ul class="src">
-      <li><b>The data.</b> Sleep-EDF Expanded, PhysioNet, doi <a href="https://doi.org/10.13026/C2X676">10.13026/C2X676</a>, Open Data Commons Attribution License v1.0. Created by Bob Kemp. Original paper: Kemp B, Zwinderman AH, Tuk B, Kamphuisen HAC, Oberyé JJL (2000). Analysis of a sleep-dependent neuronal feedback loop: the slow-wave microcontinuity of the EEG. <i>IEEE Transactions on Biomedical Engineering</i> 47(9):1185–1194.</li>
-      <li><b>The Sleep Cassette study</b> (from the PhysioNet page): recorded 1987–1991 to study age effects on sleep, in healthy people aged 25–101 without sleep-related medication. Two recordings of about 20 hours each, at the subjects' homes, on a modified Walkman-like cassette recorder. EEG and EOG sampled at 100&nbsp;Hz; chin EMG stored as an envelope at 1&nbsp;Hz; airflow, rectal temperature and the event marker at 1&nbsp;Hz.</li>
-      <li><b>The scoring</b> (same page): by well-trained technicians, following the 1968 Rechtschaffen &amp; Kales manual, but using the Fpz-Cz and Pz-Oz EEG instead of the usual C4-A1/C3-A2. Labels W, R, 1, 2, 3, 4, M (movement time) and ? (not scored). Today's AASM rules merge stages 3 and 4 into N3, and this page does the same. The 30-second page length is not written on the PhysioNet page; we checked it in the file: every annotation lasts a whole multiple of 30&nbsp;s.</li>
-      <li><b>The file format.</b> EDF: Kemp B, Värri A, Rosa AC, Nielsen KD, Gade J (1992). A simple format for exchange of digitized polygraphic recordings. <i>Electroencephalography and Clinical Neurophysiology</i> 82:391–393. EDF+ (adds annotations such as the hypnogram): Kemp B, Olivan J (2003). European data format 'plus' (EDF+). <i>Clinical Neurophysiology</i> 114:1755–1761. Field-by-field specs: <a href="https://www.edfplus.info/specs/edf.html">edfplus.info/specs/edf.html</a> and <a href="https://www.edfplus.info/specs/edfplus.html">edfplus.html</a>. The volts formula above is the straight-line mapping the spec describes in words.</li>
-    </ul>
-    <footer>Part of the <a href="/course/">OpenLucid neuroscience course</a>. Educational, not medical advice. Everything runs in your browser: no upload, no tracking of your files.</footer>
-  </div>
-</section>
-
-<script>
+// Lab 9a, open a real night: reads EDF/EDF+ files in the browser and draws every channel. Text lives in content/labs/open-a-night.md.
 "use strict";
 // ---------- EDF / EDF+ reader (spec: edfplus.info) ----------
 const ascii = (u8, o, n) => { let s = ""; for (let i = o; i < o + n; i++) s += String.fromCharCode(u8[i]); return s; };
@@ -305,7 +110,7 @@ function toStage(txt) {
 }
 const STAGE_COLOR = { W: "--W", N1: "--N1", N2: "--N2", N3: "--N3", REM: "--REM", MT: "--UNK", "?": "--UNK" };
 const STAGE_Y = { W: 0, REM: 1, N1: 2, N2: 3, N3: 4 };
-const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const css = (v) => getComputedStyle(document.querySelector(".edflab") || document.documentElement).getPropertyValue(v).trim();
 
 // ---------- state ----------
 const S = { psg: null, hyp: null, epochs: [], stageSource: "", t0: 0, win: 30, amp: 1, scales: [] };
@@ -330,7 +135,7 @@ async function loadFiles(files) {
   const have = [S.psg && "signal (" + S.psg.name + ")", S.hyp && "hypnogram (" + S.hyp.name + ")"].filter(Boolean).join(" and ");
   const missing = !S.psg ? " Add the -PSG.edf file to see the channels." : !S.hyp ? " Add the -Hypnogram.edf file to see the stages." : "";
   setStatus("Loaded " + have + "." + missing);
-  $("results").classList.remove("hidden");
+  $("edf-viewer").classList.remove("hidden");
   computeScales(); renderInfo(); makeJumps();
   if (S.t0 === 0) jumpToNight(); else draw();
 }
@@ -535,11 +340,8 @@ $("ampup").onclick = () => { S.amp *= 1.5; draw(); };
 $("ampdown").onclick = () => { S.amp /= 1.5; draw(); };
 $("hypno").addEventListener("click", (e) => { if (!S.hx) return; const r = e.currentTarget.getBoundingClientRect(); go((e.clientX - r.left - S.hx.x0) / S.hx.W * S.hx.T - S.win / 2); });
 document.addEventListener("keydown", (e) => {
-  if ($("results").classList.contains("hidden") || /input|select|textarea/i.test(e.target.tagName)) return;
+  if ($("edf-viewer").classList.contains("hidden") || /input|select|textarea/i.test(e.target.tagName)) return;
   if (e.key === "ArrowRight") { e.preventDefault(); go(S.t0 + S.win); }
   if (e.key === "ArrowLeft") { e.preventDefault(); go(S.t0 - S.win); }
 });
-let rz; window.addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() => { if (!$("results").classList.contains("hidden")) draw(); }, 120); });
-</script>
-</body>
-</html>
+let rz; window.addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() => { if (!$("edf-viewer").classList.contains("hidden")) draw(); }, 120); });

@@ -1,0 +1,60 @@
+{{/* A hands-on lab: the site's header and footer, the verification label from the review system,
+     the text from Markdown (so reviewers can anchor claims to it), and interactive parts placed
+     with the edf-lab shortcode. Script: assets/js/edf-lab.js. */}}
+{{ define "main" }}
+<div class="page edflab">
+  <article>
+    {{ with .Params.crumb }}<p class="crumb"><a href="{{ .url }}">‹ {{ .title }}</a></p>{{ end }}
+    <h1 class="page-title">{{ .Title }}</h1>
+    {{ partial "verification-label.html" . }}
+    {{ with .Params.tldr }}
+    <section class="tldr" aria-label="In short">
+      <h2>In short</h2>
+      <ul>{{ range . }}<li>{{ . | markdownify }}</li>{{ end }}</ul>
+    </section>
+    {{ else }}{{ with .Description }}<p class="page-lede">{{ . }}</p>{{ end }}{{ end }}
+    <div class="prose">{{ .Content }}</div>
+  </article>
+</div>
+<style>
+/* Lab colours, read by the canvas code too (edf-lab.js css()). */
+.edflab{
+  --W:#f2c14e; --N1:#7fd1c7; --N2:#5b9bd5; --N3:#6f7cff; --REM:#e05d9a; --UNK:#6b7280;
+  --trace:#d6dbf0; --dim:var(--muted); --ink:var(--text); --accent:var(--lavender); --panel2:var(--bg-raised); --panel:var(--bg-card);
+  --body:var(--font);
+}
+/* The viewer breaks out of the reading column, centred on it. */
+.edf-viewer{position:relative;left:50%;transform:translateX(-50%);width:min(1100px,calc(100vw - 32px))}
+.edf-files{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0}
+@media (max-width:640px){.edf-files{grid-template-columns:1fr}}
+.edf-filecard{background:var(--bg-card);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.edf-filecard b{font-family:var(--mono);font-size:.85rem;word-break:break-all}
+.edf-filecard p{margin:.3em 0 0;font-size:.92rem;color:var(--muted)}
+.edf-drop{display:grid;place-items:center;text-align:center;gap:6px;border:2px dashed var(--line);border-radius:16px;padding:28px 16px;background:var(--bg-card);cursor:pointer;margin:14px 0}
+.edf-drop.over,.edf-drop:hover{border-color:var(--lavender)}
+.edf-drop small{color:var(--muted)}
+.edf-status{font:400 .85rem var(--mono);color:var(--muted);min-height:1.4em}
+.edf-status.err{color:var(--moonlight)}
+.edf-viewer{background:var(--bg-card);border:1px solid var(--line);border-radius:16px;padding:12px;margin:18px 0}
+.edf-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+.edf-bar .grow{flex:1}
+.edf-viewer button,.edf-viewer select{font:500 .85rem var(--mono);color:var(--text);background:var(--bg-raised);border:1px solid var(--line);border-radius:8px;padding:7px 11px;cursor:pointer;min-height:36px}
+.edf-viewer button:hover{border-color:var(--lavender)}
+.edf-where{font:500 .85rem var(--mono)}
+.stagepill{display:inline-block;font:600 .8rem var(--mono);padding:3px 9px;border-radius:999px;color:#0c1124}
+.edf-viewer canvas{display:block;width:100%}
+#hypno{height:96px;cursor:pointer;border-radius:8px;background:var(--bg-raised)}
+#traces{margin-top:10px;border-radius:8px;background:var(--bg-raised);touch-action:pan-y}
+.edf-legend{display:flex;flex-wrap:wrap;gap:12px;font:400 .78rem var(--mono);color:var(--muted);margin-top:8px}
+.edf-legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;background:var(--c);vertical-align:-1px}
+.drawinfo{font:400 .8rem var(--mono);color:var(--muted);margin-top:8px}
+.edf-out .tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:14px;background:var(--bg-card);margin:10px 0}
+.edf-out table{margin:0;display:table}
+.edf-out td.v{font-family:var(--mono);font-size:.82rem;white-space:pre-wrap;word-break:break-all}
+.edf-out .mono{font-family:var(--mono);font-size:.85em}
+.edf-out .note,.edf-wait{border-left:3px solid var(--moonlight);padding:4px 12px;color:var(--muted)}
+.hidden{display:none!important}
+</style>
+{{ $js := resources.Get "js/edf-lab.js" | minify | fingerprint }}
+<script src="{{ $js.RelPermalink }}" integrity="{{ $js.Data.Integrity }}" defer></script>
+{{ end }}

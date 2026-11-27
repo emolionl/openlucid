@@ -1,0 +1,44 @@
+{{/* Interactive parts of the EDF lab (layouts/labs/single.html, assets/js/edf-lab.js).
+     {{< edf-lab "drop" >}} file picker · "viewer" the channels · "headers" / "signals" / "hypnogram"
+     what the loaded files say. */}}
+{{ $part := .Get 0 }}
+{{ if eq $part "drop" }}
+<label class="edf-drop" id="drop" tabindex="0">
+  <input type="file" id="pick" accept=".edf,.EDF" multiple hidden>
+  <strong>Drop both .edf files here, or click to choose</strong>
+  <small>Signal and hypnogram together, or one at a time. Stays in your browser.</small>
+</label>
+<div class="edf-status" id="status" role="status" aria-live="polite"></div>
+{{ else if eq $part "viewer" }}
+<div class="edf-viewer hidden" id="edf-viewer">
+  <div class="edf-bar">
+    <button id="prev" aria-label="Previous page">◀</button>
+    <button id="next" aria-label="Next page">▶</button>
+    <select id="win" aria-label="Window length">
+      <option value="30" selected>30 s (one page)</option>
+      <option value="120">2 min</option>
+      <option value="600">10 min</option>
+      <option value="3600">1 hour</option>
+    </select>
+    <span class="edf-where" id="where"></span>
+    <span id="stagebox"></span>
+    <span class="grow"></span>
+    <button id="ampdown" aria-label="Smaller amplitude">amp −</button>
+    <button id="ampup" aria-label="Larger amplitude">amp +</button>
+  </div>
+  <div class="edf-bar" id="jumps"></div>
+  <canvas id="hypno" aria-label="Hypnogram of the whole recording. Click to jump."></canvas>
+  <div class="edf-legend">
+    <span style="--c:var(--W)">W wake</span><span style="--c:var(--REM)">REM</span><span style="--c:var(--N1)">N1</span><span style="--c:var(--N2)">N2</span><span style="--c:var(--N3)">N3</span><span style="--c:var(--UNK)">? / movement / no hypnogram</span>
+  </div>
+  <canvas id="traces" aria-label="All channels for the current window"></canvas>
+  <div class="drawinfo" id="drawinfo"></div>
+  <div class="drawinfo">Keys: ← → move one page · click the hypnogram to jump.</div>
+</div>
+{{ else if eq $part "headers" }}
+<div class="edf-out" id="headers"><p class="edf-wait">Open the files above and your file's header appears here, field by field.</p></div>
+{{ else if eq $part "signals" }}
+<div class="edf-out"><div class="tablewrap"><table id="sigtable"><tr><td class="edf-wait">Open the files above to list their channels.</td></tr></table></div></div>
+{{ else if eq $part "hypnogram" }}
+<div class="edf-out" id="hypinfo"><p class="edf-wait">Open the hypnogram file to see the technician's notes.</p></div>
+{{ end }}
