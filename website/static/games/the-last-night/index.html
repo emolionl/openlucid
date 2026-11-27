@@ -87,6 +87,7 @@ body.video-mode #rulesClose { display: none; }
 .vcredits h3 { font-family: var(--display); text-transform: uppercase; letter-spacing: .06em; color: var(--ir); margin: 0 0 .5em; font-size: clamp(1.2rem, 2.2vw, 1.8rem); }
 .vcredits p { font: 400 clamp(.85rem, 1.3vw, 1.1rem)/1.5 var(--body); color: #dfe5ef; margin: 0 0 .6em; }
 .screen-in { animation: screenIn .55s ease-out both; }
+body.no-anim *, body.no-anim .screen-in, body.no-anim .vcard { animation: none !important; transition: none !important; }
 @keyframes screenIn { from { opacity: 0; transform: scale(.965); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .screen-in { animation: none; } }
 .psg-view, .night-view, .train-view { border: 2px solid #1c222e; border-radius: 16px; box-shadow: 0 0 0 1px rgba(125,255,154,.06), 0 30px 80px rgba(0,0,0,.6); }
@@ -262,6 +263,18 @@ body.video-mode #rulesClose { display: none; }
     <div class="stages" id="tvChoices"></div>
   </div>
 </div>
+<div class="rules" id="scoreIntro" hidden><div class="card">
+  <h2 style="font-family:var(--display);text-transform:uppercase;margin:0;color:var(--ir)">How a night gets scored</h2>
+  <ol>
+    <li>The night is cut into <b>pages of 30 seconds</b>. Scorers call them <b>epochs</b>.</li>
+    <li>For every page, the scorer looks at brain, eyes and muscle together, and picks <b>one stage</b>: W, N1, N2, N3 or REM. The rules come from the <b>AASM</b>, the American Academy of Sleep Medicine.</li>
+    <li>She also marks <b>arousals</b>: short interruptions of sleep that don't always wake you up completely.</li>
+    <li>Put all the pages in a row and you get a <b>hypnogram</b>: a staircase of the whole night. N3 is also called <b>deep sleep</b>, or slow-wave sleep.</li>
+  </ol>
+  <canvas id="introHyp" style="width:100%;height:120px;display:block" aria-label="A hypnogram drawing itself, page by page"></canvas>
+  <p class="fine">Source: Sikder et al. (2025), eegFloss, arXiv:2507.06433, p. 3 (CC BY 4.0); AASM FAQ on the Scoring Manual. The hypnogram is an example, not a real night.</p>
+  <button class="btn" id="introGo" type="button">Learn the six signs →</button>
+</div></div>
 <div class="rules" id="rules" hidden><div class="card">
   <h2 style="font-family:var(--display);text-transform:uppercase;margin:0;color:var(--ir)">Ines's rule</h2>
   <p>Ask the questions in this order, for each 30-second page. Stop at the first yes.</p>
@@ -330,13 +343,18 @@ body.video-mode #rulesClose { display: none; }
 (function () {
   "use strict";
   var timerGen = 0;
-  function later(fn, ms) { var g = timerGen; return window.setTimeout(function () { if (g === timerGen) fn(); }, ms); }
+  var VT = null; // virtual clock for frame-by-frame video rendering
+  function later(fn, ms) {
+    var g = timerGen;
+    if (VT) { VT.q.push({ at: VT.now + (ms || 0), fn: function () { if (g === timerGen) fn(); }, n: VT.seq++ }); return 0; }
+    return window.setTimeout(function () { if (g === timerGen) fn(); }, ms);
+  }
   var $ = function (id) { return document.getElementById(id); };
   var reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   // ---------- renderer and scene ----------
   var canvas = $("scene");
-  var renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true });
+  var renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, preserveDrawingBuffer: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   var scene = new THREE.Scene();
@@ -676,7 +694,7 @@ body.video-mode #rulesClose { display: none; }
     inBed = false; mode = "explore"; alex.rotation.set(0, 0, 0); alex.position.set(-2.2, 0, -0.8); setLights(false);
     $("endOverlay").hidden = true; $("psgView").hidden = true; $("irHud").hidden = true; $("fixBar").hidden = true; canvas.classList.remove("ir");
     $("nightView").hidden = true; $("decision").hidden = true; $("actCard").hidden = true; night = null; walk.path = null;
-    $("trainView").hidden = true; $("rules").hidden = true; train = null;
+    $("trainView").hidden = true; $("rules").hidden = true; train = null; $("scoreIntro").hidden = true; introAnim = null;
     camShot = null; if (dreamOn) setDreamLook(false); ines.visible = true; $("dreamHud").hidden = true; $("signalPanel").hidden = true; dream = null;
     $("help").textContent = "walk: WASD or tap the floor · turn camera: drag · interact: E";
     calib.e2Broken = false; calib.fixed = false; ines.userData.scripted = false; ines.position.set(2.4, 0, -1.6); ines.rotation.y = Math.PI; flash.intensity = 0;
@@ -1017,7 +1035,7 @@ body.video-mode #rulesClose { display: none; }
   ];
   // ---------- 3D head: where each signal comes from ----------
   var head3d = (function () {
-    var hc = $("headCanvas"), hr = new THREE.WebGLRenderer({ canvas: hc, antialias: true });
+    var hc = $("headCanvas"), hr = new THREE.WebGLRenderer({ canvas: hc, antialias: true, preserveDrawingBuffer: true });
     hr.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     if (THREE.sRGBEncoding) hr.outputEncoding = THREE.sRGBEncoding;
     var hs = new THREE.Scene(); hs.background = new THREE.Color(0x070a10);
@@ -1120,13 +1138,43 @@ body.video-mode #rulesClose { display: none; }
       text: "<b>E1</b> and <b>E2</b> sit beside the eyes. The eye works like a small battery, so when the eyes move sideways, the two lines swing in opposite directions." }
   };
 
+  // ---------- before the six signs: how a night gets scored, with a hypnogram that draws itself ----------
+  var INTRO_NIGHT = ["W", "W", "N1", "N2", "N2", "N3", "N3", "N3", "N2", "REM", "W", "N1", "N2", "N3", "N2", "N2", "REM", "REM", "N2", "N2", "N1", "REM", "REM", "REM", "W"];
+  var introAnim = null;
+  function showScoreIntro(next) {
+    mode = "scoreintro"; $("scoreIntro").hidden = false;
+    var c = $("introHyp"), d = Math.min(window.devicePixelRatio || 1, 2); c.width = Math.round(c.clientWidth * d); c.height = Math.round(c.clientHeight * d);
+    introAnim = { t: 0 };
+    $("introGo").onclick = function () { $("scoreIntro").hidden = true; introAnim = null; next(); };
+    $("introGo").focus();
+  }
+  function drawScoreIntro(dt) {
+    if (!introAnim) return;
+    introAnim.t += dt;
+    var c = $("introHyp"), g = c.getContext("2d"), w = c.width, h = c.height, d = w / (c.clientWidth || 1);
+    g.clearRect(0, 0, w, h); g.font = (11 * d) + "px IBM Plex Mono, monospace"; g.textBaseline = "middle";
+    var top = 8 * d, row = (h - 16 * d) / 4, x0 = 44 * d, span = w - x0 - 6 * d, n = INTRO_NIGHT.length;
+    ["W", "REM", "N1", "N2", "N3"].forEach(function (s, i) { var y = top + i * row; g.fillStyle = "#8a94a6"; g.fillText(s, 0, y); g.strokeStyle = "rgba(120,150,200,.15)"; g.beginPath(); g.moveTo(x0, y); g.lineTo(w, y); g.stroke(); });
+    var shown = Math.min(n, Math.floor(introAnim.t / 0.22) + 1);
+    g.lineWidth = 2.5 * d;
+    for (var i = 0; i < shown; i++) {
+      var s = INTRO_NIGHT[i], x = x0 + (i / n) * span, x1 = x0 + ((i + 1) / n) * span, y = top + STAGE_Y[s] * row;
+      g.strokeStyle = s === "REM" ? "#ff6fd8" : "#7dff9a"; g.beginPath(); g.moveTo(x, y); g.lineTo(x1, y); g.stroke();
+      if (i + 1 < shown) { var yn = top + STAGE_Y[INTRO_NIGHT[i + 1]] * row; g.strokeStyle = "rgba(125,255,154,.5)"; g.lineWidth = 1.2 * d; g.beginPath(); g.moveTo(x1, y); g.lineTo(x1, yn); g.stroke(); g.lineWidth = 2.5 * d; }
+    }
+    if (introAnim.t > n * 0.22 + 2.5) introAnim.t = 0;
+  }
+
   var train = null;
   function startTraining() {
     mode = "traincard"; $("help").hidden = true;
     train = { i: -1, cur: null, found: [], miss: null, line: "", typed: 0, chin: [], chinI: 0, waitingRules: false, solved: false };
     $("actNo").textContent = "Act 3"; $("actTitle").textContent = "Ines trains you"; $("actSub").textContent = "Before you take my chair, you learn to read.";
     $("actCard").hidden = false;
-    later(function () { $("actCard").hidden = true; showView("trainView", function () { mode = "train"; sizeTrain(); head3d.size(); nextTrain(); }); }, 2800);
+    later(function () {
+      $("actCard").hidden = true;
+      showScoreIntro(function () { showView("trainView", function () { mode = "train"; sizeTrain(); head3d.size(); nextTrain(); }); });
+    }, 2800);
   }
   function sizeTrain() { var c = $("tvCanvas"), d = Math.min(window.devicePixelRatio || 1, 2); c.width = Math.round(c.clientWidth * d); c.height = Math.round(c.clientHeight * d); }
   function trainSay(s) { train.line = s; train.typed = 0; }
@@ -1816,6 +1864,7 @@ body.video-mode #rulesClose { display: none; }
     if (mode === "fix") updateFix(dt, t);
     if (mode === "night") drawNight(dt);
     if (mode === "train" || (mode === "video" && !$("trainView").hidden && train && train.cur)) { drawTrain(dt); head3d.render(dt, t); }
+    if (mode === "scoreintro") drawScoreIntro(dt);
     if (mode === "lucid") updateLucid(dt);
     if (mode === "signal") drawSignal(dt);
     if (dreamOn && dreamParts) {
@@ -1829,9 +1878,22 @@ body.video-mode #rulesClose { display: none; }
     if (!irFull) { irCam.aspect = 4 / 3; irCam.updateProjectionMatrix(); renderer.setRenderTarget(irTarget); renderer.render(scene, irCam); renderer.setRenderTarget(null); }
     else { irCam.aspect = window.innerWidth / window.innerHeight; irCam.updateProjectionMatrix(); }
     renderer.render(scene, irFull ? irCam : camera);
-    requestAnimationFrame(frame);
+    if (!VT) requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
+
+  // frame-by-frame rendering for the video recorder: VIDEO_VIRTUAL() once, then VIDEO_STEP(ms) per frame
+  window.VIDEO_VIRTUAL = function () { VT = { now: 0, q: [], seq: 0 }; last = 0; document.body.classList.add("no-anim"); };
+  window.VIDEO_STEP = function (ms) {
+    VT.now += ms;
+    for (;;) {
+      var due = VT.q.filter(function (e) { return e.at <= VT.now; });
+      if (!due.length) break;
+      due.sort(function (a, b) { return a.at - b.at || a.n - b.n; });
+      var e = due[0]; VT.q.splice(VT.q.indexOf(e), 1); e.fn();
+    }
+    last = VT.now - ms; frame(VT.now);
+  };
 })();
 </script>
 </body>
