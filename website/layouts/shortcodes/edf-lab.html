@@ -2,7 +2,20 @@
      {{< edf-lab "drop" >}} file picker · "viewer" the channels · "headers" / "signals" / "hypnogram"
      what the loaded files say. */}}
 {{ $part := .Get 0 }}
-{{ if eq $part "files" }}
+{{ if eq $part "game" }}
+<div class="edf-game" id="edf-game">
+  <canvas aria-label="A real EDF file in 3D: the header, the signal headers and the data records"></canvas>
+  <div class="eg-panel">
+    <div class="eg-top"><span class="eg-step"></span><span class="eg-dots"></span></div>
+    <h3 class="eg-title">Inside the file</h3>
+    <p class="eg-text">Loading the 3D file…</p>
+    <div class="eg-options"></div>
+    <p class="eg-feedback" aria-live="polite"></p>
+    <div class="eg-nav"><button type="button" class="eg-prev">← Back</button><button type="button" class="eg-next" disabled>Next →</button></div>
+  </div>
+  <div class="eg-inspect" aria-live="polite"></div>
+</div>
+{{ else if eq $part "files" }}
 <div class="edf-files">
   <div class="edf-filecard"><b><a href="https://physionet.org/files/sleep-edfx/1.0.0/sleep-cassette/SC4001E0-PSG.edf">SC4001E0-PSG.edf</a></b><p>The signal. "PSG" is polysomnography: brain, eyes, muscle and more, recorded together.</p></div>
   <div class="edf-filecard"><b><a href="https://physionet.org/files/sleep-edfx/1.0.0/sleep-cassette/SC4001EC-Hypnogram.edf">SC4001EC-Hypnogram.edf</a></b><p>The answer. A technician looked at the signal and wrote down a sleep stage for every 30 seconds.</p></div>
