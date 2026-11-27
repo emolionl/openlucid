@@ -99,6 +99,18 @@
 .eg-nav{display:flex;justify-content:space-between;gap:8px;margin-top:10px}
 .eg-nav button:disabled{opacity:.4;cursor:default}
 .eg-inspect{position:absolute;top:12px;left:14px;right:14px;font:400 .8rem var(--mono);color:var(--ink);text-shadow:0 1px 3px #000;pointer-events:none}
+.eg-stage{position:relative}
+.eg-legend{border-top:1px solid var(--line);padding:12px 14px 14px;background:var(--panel)}
+.eg-legend-title{margin:0 0 8px;font-size:.9rem;color:var(--dim)}
+.eg-tablewrap{overflow-x:auto}
+.eg-legend table{width:100%;border-collapse:collapse;font-size:.85rem}
+.eg-legend th,.eg-legend td{text-align:left;vertical-align:top;padding:6px 8px;border-bottom:1px solid var(--line)}
+.eg-legend th{color:var(--dim);font-weight:500;font-size:.75rem;text-transform:uppercase;letter-spacing:.04em;white-space:nowrap}
+.eg-legend tr[data-f]{cursor:default;transition:background .1s}
+.eg-legend tr.on{background:rgba(255,255,255,.07)}
+.eg-legend td.eg-mono{font-family:var(--mono);font-size:.8rem;white-space:pre-wrap}
+.eg-sw{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:7px;vertical-align:-1px}
+.eg-dimtxt,.eg-empty{color:var(--dim);font-size:.75rem}
 @media (max-width:760px){
   .edf-game canvas{height:340px}
   .eg-panel{position:static;width:auto;max-height:none;border-radius:0;border-width:1px 0 0}

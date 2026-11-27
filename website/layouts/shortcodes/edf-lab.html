@@ -4,6 +4,7 @@
 {{ $part := .Get 0 }}
 {{ if eq $part "game" }}
 <div class="edf-game" id="edf-game">
+  <div class="eg-stage">
   <canvas aria-label="A real EDF file in 3D: the header, the signal headers and the data records"></canvas>
   <div class="eg-panel">
     <div class="eg-top"><span class="eg-step"></span><span class="eg-dots"></span></div>
@@ -14,6 +15,7 @@
     <div class="eg-nav"><button type="button" class="eg-prev">← Back</button><button type="button" class="eg-next" disabled>Next →</button></div>
   </div>
   <div class="eg-inspect" aria-live="polite"></div>
+  </div>
 </div>
 {{ else if eq $part "files" }}
 <div class="edf-files">

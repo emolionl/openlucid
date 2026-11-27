@@ -63,25 +63,34 @@ function start(root) {
   const pickables = [];
 
   // A flat grid of byte tiles: each byte drawn as its character, coloured by the field it belongs to.
-  function byteGrid(bytes, cols, colorOf, cell) {
+  // fieldOf(i) gives the field index of byte i (or -1 for a plain colour); mesh.userData.highlight(f) lights up one field.
+  function byteGrid(bytes, cols, fieldOf, colorOf, cell) {
     const rows = Math.ceil(bytes.length / cols), px = 48;
     const cv = document.createElement("canvas"); cv.width = cols * px; cv.height = rows * px;
     const g = cv.getContext("2d");
-    g.fillStyle = C.bg; g.fillRect(0, 0, cv.width, cv.height);
-    g.textAlign = "center"; g.textBaseline = "middle";
-    for (let i = 0; i < bytes.length; i++) {
-      const x = (i % cols) * px, y = Math.floor(i / cols) * px, code = bytes.charCodeAt(i), col = colorOf(i);
-      g.fillStyle = col; g.globalAlpha = 0.2; g.fillRect(x + 2, y + 2, px - 4, px - 4); g.globalAlpha = 1;
-      g.strokeStyle = col; g.globalAlpha = 0.55; g.strokeRect(x + 2.5, y + 2.5, px - 5, px - 5); g.globalAlpha = 1;
-      let ch = bytes[i], color = C.ink, small = false;
-      if (code === 32) { ch = "·"; color = C.dim; }
-      else if (code === 0x14 || code === 0x15 || code === 0) { ch = String(code); color = C.warn; small = true; } // EDF+ separators, named by number as in the spec
-      else if (code < 32 || code > 126) { ch = "?"; color = C.warn; }
-      g.fillStyle = color; g.font = `600 ${px * (small ? 0.42 : 0.6)}px ${mono}`; g.fillText(ch, x + px / 2, y + px / 2 + 1);
-    }
     const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+    function draw(hl) {
+      g.fillStyle = C.bg; g.fillRect(0, 0, cv.width, cv.height);
+      g.textAlign = "center"; g.textBaseline = "middle";
+      for (let i = 0; i < bytes.length; i++) {
+        const x = (i % cols) * px, y = Math.floor(i / cols) * px, code = bytes.charCodeAt(i), col = colorOf(i);
+        const on = hl == null ? null : fieldOf(i) === hl;
+        g.fillStyle = col; g.globalAlpha = on === null ? 0.2 : on ? 0.6 : 0.07; g.fillRect(x + 2, y + 2, px - 4, px - 4);
+        g.strokeStyle = col; g.lineWidth = on ? 4 : 1; g.globalAlpha = on === null ? 0.55 : on ? 1 : 0.2; g.strokeRect(x + 2.5, y + 2.5, px - 5, px - 5); g.globalAlpha = 1;
+        let ch = bytes[i], color = C.ink, small = false;
+        if (code === 32) { ch = "·"; color = C.dim; }
+        else if (code === 0x14 || code === 0x15 || code === 0) { ch = String(code); color = C.warn; small = true; } // EDF+ separators, named by number as in the spec
+        else if (code < 32 || code > 126) { ch = "?"; color = C.warn; }
+        g.globalAlpha = on === false ? 0.35 : 1;
+        g.fillStyle = on ? "#ffffff" : color; g.font = `600 ${px * (small ? 0.42 : 0.6)}px ${mono}`; g.fillText(ch, x + px / 2, y + px / 2 + 1);
+        g.globalAlpha = 1;
+      }
+      tex.needsUpdate = true;
+    }
+    draw(null);
     const mesh = new THREE.Mesh(new THREE.PlaneGeometry(cols * cell, rows * cell), new THREE.MeshBasicMaterial({ map: tex }));
-    mesh.userData = { cols, rows, n: bytes.length };
+    let curHl = null;
+    mesh.userData = { cols, rows, n: bytes.length, highlight: (f) => { if (f !== curHl) { curHl = f; draw(f); } } };
     return mesh;
   }
   function sprite(text, color, h = 0.9, sub) {
@@ -99,13 +108,13 @@ function start(root) {
 
   // 1. The 256-byte header: 16 × 16 tiles
   const hCell = 0.5;
-  const hdr = byteGrid(HEADER, 16, (i) => C.fields[fieldAt(HF, i, 1).f], hCell);
+  const hdr = byteGrid(HEADER, 16, (i) => fieldAt(HF, i, 1).f, (i) => C.fields[fieldAt(HF, i, 1).f], hCell);
   hdr.position.set(4, 0, 0); hdr.userData.kind = "header"; scene.add(hdr); pickables.push(hdr);
   const sHdr = sprite("Header", C.ink, 0.8, "the first 256 bytes · plain text"); sHdr.position.set(4, 5, 0); scene.add(sHdr);
 
   // 2. The 7 signal headers: 1792 tiles, field by field
   const sCell = 0.25;
-  const sig = byteGrid(SIGHDR, 64, (i) => C.fields[fieldAt(SF, i, NS).f], sCell);
+  const sig = byteGrid(SIGHDR, 64, (i) => fieldAt(SF, i, NS).f, (i) => C.fields[fieldAt(SF, i, NS).f], sCell);
   sig.position.set(18, 0, 0); sig.userData.kind = "signals"; scene.add(sig); pickables.push(sig);
   const sSig = sprite("Signal headers", C.ink, 0.8, "7 signals × 256 bytes · still text"); sSig.position.set(18, 5, 0); scene.add(sSig);
 
@@ -147,9 +156,55 @@ function start(root) {
   const sBytes = sprite("byte 2049 and 2050 of the file", C.dim, 0.32); sBytes.position.set(carX0 + 1.85, 4.45, 2.2); byteTiles.add(sBytes);
 
   // 5. The hypnogram file: a different, tiny file of text notes
-  const tal = byteGrid(TAL, 28, (i) => { const c = TAL.charCodeAt(i); return c === 0x14 || c === 0x15 || c === 0 ? C.warn : "#7dd3a8"; }, 0.42);
+  const tal = byteGrid(TAL, 28, () => -1, (i) => { const c = TAL.charCodeAt(i); return c === 0x14 || c === 0x15 || c === 0 ? C.warn : "#7dd3a8"; }, 0.42);
   tal.position.set(98, 0, 0); scene.add(tal);
   const sTal = sprite("SC4001EC-Hypnogram.edf", C.ink, 0.7, "a second file: after its header, only text notes"); sTal.position.set(98, 3.4, 0); scene.add(sTal);
+
+  // ---------- the legend under the canvas: every field, its bytes, its value and what it means ----------
+  // Readings are for this file (SC4001E0-PSG.edf); the values themselves are cut from HEADER / SIGHDR.
+  const HF_READ = {
+    version: "EDF, version 0",
+    patient: "code X (unknown) · sex F · birth date X (unknown) · in the name slot: Female_33yr",
+    recording: "the word Startdate · 24-APR-1989 · then X X X: investigation, technician, equipment unknown",
+    startdate: "24 April 1989 (two-digit year; the full year is in the recording field)",
+    starttime: "16:13:00, in the afternoon. Every time in the file counts in seconds from here",
+    headerBytes: "2,048 bytes of text before the first number: 256 + 7 × 256",
+    reserved: "only spaces: a plain EDF file (EDF+ would write EDF+C or EDF+D here)",
+    nRecords: "2,650 data records follow",
+    recDur: "each record is 30 seconds, so 2,650 × 30 s = 22.1 hours of recording",
+    ns: "7 signals, so 7 signal headers follow"
+  };
+  const legend = document.createElement("div"); legend.className = "eg-legend"; legend.hidden = true; root.appendChild(legend);
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const shown = (v) => v === "" ? '<span class="eg-empty">(spaces only)</span>' : esc(v);
+  function headerLegend() {
+    let o = 0;
+    const rows = HF.map(([name, n], f) => {
+      const val = HEADER.substr(o, n).trimEnd(), from = o + 1; o += n;
+      return `<tr data-f="${f}"><td><span class="eg-sw" style="background:${C.fields[f]}"></span><b>${name}</b></td><td class="eg-mono">${from}–${from + n - 1}<br><span class="eg-dimtxt">${n} bytes</span></td><td class="eg-mono">"${shown(val)}"</td><td>${esc(HF_READ[name])}</td></tr>`;
+    }).join("");
+    return `<p class="eg-legend-title">The 256 header bytes, field by field. A program reads them by position: bytes 1–8 are always the version, 9–88 always the patient, and so on.</p>
+      <div class="eg-tablewrap"><table><tr><th>Field</th><th>Bytes</th><th>What the file says</th><th>What it means here</th></tr>${rows}</table></div>`;
+  }
+  function signalLegend() {
+    let o = 0;
+    const rows = SF.map(([name, n], f) => {
+      const from = o + 1, vals = []; for (let k = 0; k < NS; k++) vals.push(SIGHDR.substr(o + k * n, n).trim()); o += n * NS;
+      return `<tr data-f="${f}"><td><span class="eg-sw" style="background:${C.fields[f]}"></span><b>${name}</b><br><span class="eg-dimtxt">${n} bytes × 7, from byte ${256 + from}</span></td>${vals.map((v) => `<td class="eg-mono">${shown(v)}</td>`).join("")}</tr>`;
+    }).join("");
+    return `<p class="eg-legend-title">The 7 signal headers as a table: each row is one field, each column one signal. In the file a row is stored left to right, then the next row.</p>
+      <div class="eg-tablewrap"><table><tr><th>Field</th>${LABELS.map((l) => `<th>${l}</th>`).join("")}</tr>${rows}</table></div>`;
+  }
+  function setLegend(kind) {
+    legend.hidden = !kind; legend.dataset.kind = kind || "";
+    legend.innerHTML = kind === "header" ? headerLegend() : kind === "signals" ? signalLegend() : "";
+  }
+  function lightField(kind, f) {
+    (kind === "header" ? hdr : sig).userData.highlight(f);
+    legend.querySelectorAll("tr[data-f]").forEach((tr) => tr.classList.toggle("on", f != null && +tr.dataset.f === f));
+  }
+  legend.addEventListener("pointerover", (e) => { const tr = e.target.closest("tr[data-f]"); if (tr && legend.dataset.kind) lightField(legend.dataset.kind, +tr.dataset.f); });
+  legend.addEventListener("pointerleave", () => { if (legend.dataset.kind) lightField(legend.dataset.kind, null); });
 
   // ---------- the steps ----------
   const view = (px, py, pz, tx, ty, tz) => ({ p: new THREE.Vector3(px, py, pz), t: new THREE.Vector3(tx, ty, tz) });
@@ -203,7 +258,9 @@ function start(root) {
     camTo.p.copy(s.view.p); camTo.t.copy(s.view.t);
     ui.step.textContent = "Step " + (i + 1) + " of " + STEPS.length;
     ui.title.textContent = s.title; ui.text.textContent = s.text;
-    ui.options.innerHTML = ""; ui.feedback.textContent = ""; ui.feedback.className = "eg-feedback"; ui.inspect.textContent = s.pick ? "Hover or tap the tiles." : "";
+    ui.options.innerHTML = ""; ui.feedback.textContent = ""; ui.feedback.className = "eg-feedback"; ui.inspect.textContent = s.pick ? "Hover or tap the tiles, or the rows of the table below." : "";
+    hdr.userData.highlight(null); sig.userData.highlight(null);
+    setLegend(s.pick === "header" || s.pick === "signals" ? s.pick : null);
     if (s.q) {
       if (s.q.ask) { const p = document.createElement("p"); p.className = "eg-ask"; p.textContent = s.q.ask; ui.options.appendChild(p); }
       s.q.options.forEach((o, k) => { const b = document.createElement("button"); b.type = "button"; b.textContent = o; b.onclick = () => answer(k); ui.options.appendChild(b); });
@@ -242,10 +299,12 @@ function start(root) {
       if (d.kind === "header") {
         const f = fieldAt(HF, i, 1), name = HF[f.f][0];
         msg = `byte ${i + 1} · ${name} (${f.len} bytes, from byte ${f.start + 1}): "${HEADER.substr(f.start, f.len).trimEnd()}" — ${HF_MEAN[name]}`; picked = name;
+        if (legend.dataset.kind === "header") lightField("header", f.f);
       } else {
         const f = fieldAt(SF, i, NS), name = SF[f.f][0], w = SF[f.f][1], k = Math.floor(f.inner / w);
         const val = SIGHDR.substr(f.start + k * w, w).trim();
         msg = `byte ${257 + i} · ${name} of signal ${k + 1} (${LABELS[k]}): "${val || "(empty)"}" — ${SF_MEAN[name]}`; picked = name;
+        if (legend.dataset.kind === "signals") lightField("signals", f.f);
       }
     } else if (d.kind === "record") {
       msg = `record ${d.record < 4 ? d.record + 1 : "…"} · ${LABELS[d.signal]}: ${NSAMP[d.signal]} numbers × 2 bytes = ${NSAMP[d.signal] * 2} bytes · ${NSAMP[d.signal] / 30} Hz`; picked = "record";
