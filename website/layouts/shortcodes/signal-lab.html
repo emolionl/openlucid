@@ -12,6 +12,14 @@
   <p class="eh-info" aria-live="polite"></p>
   <p class="sl-cap eh-status"></p>
 </div>
+{{ else if eq $part "diff" }}
+<div class="sl-fig">
+  <div class="sl-ctl"><label for="sl-noise">Shared noise (hum and drift)</label><input type="range" id="sl-noise" min="0" max="300" step="10" value="100"><span class="sl-val" id="sl-noise-out"></span></div>
+  <div class="sl-ctl"><label for="sl-contact">Oz contact: how much of the same noise Oz picks up</label><input type="range" id="sl-contact" min="50" max="100" step="1" value="100"><span class="sl-val" id="sl-contact-out"></span></div>
+  <canvas id="sl-diff" aria-label="Pz alone, Oz alone and Pz minus Oz, with shared noise"></canvas>
+  <p class="eh-info" id="sl-diff-out" aria-live="polite"></p>
+  <p class="sl-cap">A simulation: the bottom line is the real Pz-Oz recording (awake page, 06:47). How it splits into Pz and Oz, and the noise, are made up to show the principle.</p>
+</div>
 {{ else if eq $part "trace" }}
 <div class="sl-fig"><canvas id="sl-trace" aria-label="Three seconds of EEG from Pz-Oz, awake"></canvas>
 <p class="sl-cap">3 seconds of EEG Pz-Oz, awake, from night SC4001: 300 numbers drawn as one line.</p></div>

@@ -28,6 +28,10 @@ The letters say what lies underneath: **Fp** frontopolar, **F** frontal, **C** c
 
 **Why always two?** A voltage is always a difference between two points, and there is no place on the head or the body that is electrically zero to measure against. So every EEG channel is one electrode measured against another, and the name says which: **Pz-Oz means Pz minus Oz**. When the two electrodes are near each other, as here, the pair is called **bipolar**. Whatever reaches both electrodes equally drops out in the subtraction, so a bipolar pair mostly shows what differs between those two spots: activity close to them, and less from deep in the brain. The amplifier works the same way: it amplifies the difference and amplifies what both electrodes share much less.
 
+**Try it.** Below, both electrodes pick up the same noise: a hum at 50 Hz, the frequency of the mains power in Europe, and a slow drift. On its own, each electrode shows almost only noise. Subtract them and the noise is gone. Then make the contact of Oz worse: it no longer picks up the same amount of noise as Pz, the subtraction can't remove it, and the hum comes through. This is one reason why good, equal contact on every electrode matters so much.
+
+{{< signal-lab "diff" >}}
+
 **Why these two pairs?** This file has two EEG channels: Fpz-Cz at the front and top, and Pz-Oz at the back. The technicians scored the night from these two, instead of the C4-A1 and C3-A2 pairs of the 1968 scoring manual. The back of the head matters for one rhythm in particular: **alpha**, which in relaxed wakefulness shows over the back of the head, strongest over the occipital area, and best with the eyes closed. You can see it in this night: on the awake morning page used further down, Pz-Oz has 54% of its power in alpha, Fpz-Cz on the forehead only 5%.
 
 The head in the figure is a simplified oval around a real brain, so the positions are close, not exact.

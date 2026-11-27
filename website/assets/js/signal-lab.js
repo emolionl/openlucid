@@ -146,10 +146,45 @@ function drawSpectrum() {
     `<tr><td>deep sleep (N3)</td>${sn.map(([, v]) => `<td class="v">${(100 * v).toFixed(0)}%</td>`).join("")}</tr>`;
 }
 
-function drawAll() { drawTrace(); drawSampling(); drawSteps(); drawRhythm(); drawSpectrum(); }
+// ---------- 1b. why two: a simulation of the subtraction ----------
+// The file only holds Pz minus Oz, so what each electrode saw on its own is unknown. We invent it:
+// Pz = +½ × the real Pz-Oz signal + shared noise, Oz = −½ × the real signal + shared noise × contact.
+// Pz − Oz then gives back the real signal, plus whatever part of the noise was NOT equal at both.
+// The noise (a 50 Hz mains hum and a slow drift) and its size are made up for the demonstration.
+const SIM_FS = 500;                                        // drawn finer than 100 Hz so the 50 Hz hum is visible
+function realAt(t) { const y = sec(W), x = t * FS, i = Math.min(Math.floor(x), y.length - 2), f = x - i; return y[i] * (1 - f) + y[i + 1] * f; }
+function noiseAt(t, size) { return size * (Math.sin(2 * Math.PI * 50 * t) + 0.6 * Math.sin(2 * Math.PI * 0.35 * t + 1)); }
+function drawDiff() {
+  const c = $("#sl-diff"); if (!c) return;
+  const size = +$("#sl-noise").value, contact = +$("#sl-contact").value / 100;
+  $("#sl-noise-out").textContent = size + " µV"; $("#sl-contact-out").textContent = Math.round(contact * 100) + "%";
+  const n = 2 * SIM_FS, T = (k) => k / SIM_FS;
+  const pz = [], oz = [], d = [];
+  for (let k = 0; k < n; k++) { const t = T(k), r = realAt(t), z = noiseAt(t, size); pz.push(0.5 * r + z); oz.push(-0.5 * r + contact * z); d.push(pz[k] - oz[k]); }
+  const { g, w, h } = sizeCanvas(c, 360);
+  g.clearRect(0, 0, w, h);
+  const rows = [["Pz alone (against nothing: not possible in reality)", pz, "--N2"], ["Oz alone", oz, "--REM"], ["Pz − Oz (what the amplifier gives, and the file stores)", d, "--accent"]];
+  const rh = (h - 18) / 3, lim1 = Math.max(20, ...pz.map(Math.abs), ...oz.map(Math.abs)) * 1.1, lim3 = Math.max(20, ...d.map(Math.abs)) * 1.1;
+  rows.forEach(([name, y, col], r) => {
+    const top = r * rh, lim = r < 2 ? lim1 : lim3, X = (k) => 48 + k / n * (w - 58), Y = (v) => top + 20 + (lim - v) / (2 * lim) * (rh - 30);
+    g.fillStyle = css("--ink"); g.font = "600 12px " + css("--body"); g.fillText(name, 48, top + 13);
+    g.fillStyle = css("--dim"); g.font = "11px " + css("--mono"); g.fillText("±" + Math.round(lim) + " µV", 2, Y(0) + 4);
+    g.strokeStyle = css("--line"); g.beginPath(); g.moveTo(48, Y(0)); g.lineTo(w - 10, Y(0)); g.stroke();
+    g.strokeStyle = css(col); g.lineWidth = 1.3; g.beginPath(); y.forEach((v, k) => (k ? g.lineTo(X(k), Y(v)) : g.moveTo(X(k), Y(v)))); g.stroke();
+  });
+  g.fillStyle = css("--dim"); g.font = "11px " + css("--mono"); g.fillText("2 seconds", w - 70, h - 2);
+  const left = size * (1 - contact);
+  $("#sl-diff-out").textContent = left < 0.5
+    ? "The noise is the same at both electrodes, so it drops out completely: what is left is the real Pz-Oz signal from the file, with its alpha waves."
+    : `Oz picks up only ${Math.round(contact * 100)}% of the noise Pz picks up, so ${Math.round(left)} µV of it is left after the subtraction (${size} × ${(1 - contact).toFixed(2)}). The 50 Hz hum now sits on top of the brain signal.`;
+}
+
+function drawAll() { drawTrace(); drawSampling(); drawSteps(); drawRhythm(); drawSpectrum(); drawDiff(); }
 function init() {
   $("#sl-rate")?.addEventListener("change", drawSampling);
   $("#sl-levels")?.addEventListener("change", drawSteps);
+  $("#sl-noise")?.addEventListener("input", drawDiff);
+  $("#sl-contact")?.addEventListener("input", drawDiff);
   renderBytes(); drawAll();
   let rz; window.addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(drawAll, 120); });
 }
