@@ -13,6 +13,8 @@ Drive a rover across an exploded 3D brain, reseat a drifting electrode, and read
 
 ### [The Last Night →](/games/the-last-night/) (prototype)
 
+[![The Last Night: a 3D sleep lab at 03:12 inside the dream, with the bedroom, the clock and the control room with the PSG screens](/games/the-last-night-preview.jpg)](/games/the-last-night/)
+
 Night 14 of 14 in a sleep lab, in five acts. Walk around the lab as Alex, a study volunteer. Run the bio-calibration with Ines, the night technician, until one electrode goes dead. Learn the six signs of sleep from her, then take her chair and score the night yourself, page by page, until REM arrives and the 40 Hz stimulation goes on. The last act happens inside Alex's dream: notice you are dreaming, stay lucid, and send the eye signal the lab is waiting for. Ines and Alex are fictional; the lab and the scoring follow how real sleep studies work.
 
 ### Why these games work the way they do
