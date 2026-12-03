@@ -1,0 +1,491 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The Dream Market</title>
+<meta name="description" content="A night market full of lucid-dream tricks. Ask every vendor to show the studies, read the evidence as books on the counter, and label each stall green, yellow or red. Based on Stumbrys et al. (2012). Prototype, not yet verified.">
+<link rel="icon" href="/favicon-32.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<style>
+/* Layout: full-screen low-poly night market seen from above and behind the player; HUD top-right, one panel at the bottom for the stall you're at.
+   Evidence is shown as objects: books on the counter. OpenLucid palette plus traffic-light green/yellow/red. */
+:root{
+  --bg:#0c1124; --raised:#131a35; --card:#161d3c; --line:rgba(140,152,255,.25);
+  --text:#f2f3fa; --muted:#a4a9c8; --lav:#8c98ff; --gold:#f0c468; --g:#4fd18b; --y:#f0c468; --r:#ff6b6b;
+  --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --display:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Consolas,monospace; color-scheme:dark;
+}
+*,*::before,*::after{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--text);font:16px/1.5 var(--font);overflow:hidden;touch-action:none}
+[hidden]{display:none!important}
+button{font:inherit;cursor:pointer}
+button:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+a{color:var(--lav)}
+#scene{position:fixed;inset:0;width:100%;height:100%;display:block}
+.hud{position:fixed;top:calc(env(safe-area-inset-top,0px) + 12px);right:max(14px,env(safe-area-inset-right,0px));z-index:5;font-family:var(--mono);font-size:.84rem;color:var(--muted);
+  background:rgba(12,17,36,.7);border:1px solid var(--line);border-radius:14px;padding:7px 12px;text-align:right}
+.hud b{color:var(--text)}
+.hud .dots{display:flex;gap:4px;justify-content:flex-end;margin-top:5px}
+.hud .dots i{width:9px;height:9px;border-radius:50%;background:#2a3258}
+.hud .dots i.G{background:var(--g)} .hud .dots i.Y{background:var(--y)} .hud .dots i.R{background:var(--r)}
+.hint{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 16px);z-index:4;font-size:.9rem;color:var(--muted);
+  background:rgba(12,17,36,.75);border:1px solid var(--line);padding:7px 15px;border-radius:999px;white-space:nowrap;max-width:calc(100vw - 32px);overflow:hidden;text-overflow:ellipsis}
+.talk{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 60px);z-index:6;border:0;background:var(--gold);color:#0c1124;font-weight:700;padding:12px 22px;border-radius:999px;box-shadow:0 8px 24px rgba(0,0,0,.4)}
+
+.stall{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);transform:translateX(-50%);z-index:8;width:min(640px,calc(100vw - 24px));max-height:calc(62dvh);overflow:auto;
+  background:rgba(19,26,53,.96);border:1px solid var(--line);border-radius:20px;padding:16px 18px;box-shadow:0 18px 50px rgba(0,0,0,.5)}
+.stall .kicker{font-family:var(--mono);font-size:.74rem;color:var(--gold);letter-spacing:.08em;text-transform:uppercase}
+.stall h2{font-family:var(--display);margin:2px 0 4px;font-size:1.35rem;text-wrap:balance}
+.stall p{margin:0 0 10px}
+.say{background:#0f1530;border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin:0 0 10px}
+.say b{color:var(--lav)}
+.key{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.82rem;color:var(--muted);margin:0 0 10px}
+.key span{display:flex;align-items:center;gap:6px}
+.key i{display:inline-block;width:18px;height:10px;border-radius:2px;background:#6f7ae0}
+.key i.thin{height:5px} .key i.x{background:#6f7ae0;position:relative} .key i.x::after{content:"✗";position:absolute;left:4px;top:-6px;color:#ff6b6b;font-style:normal;font-size:13px;font-weight:800}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.btn{border:1px solid var(--line);background:var(--card);color:var(--text);padding:10px 16px;border-radius:999px;font-weight:600}
+.btn.gold{background:var(--gold);color:#0c1124;border-color:var(--gold)}
+.btn.G{background:var(--g);color:#0c1124;border-color:var(--g)} .btn.Y{background:var(--y);color:#0c1124;border-color:var(--y)} .btn.R{background:var(--r);color:#0c1124;border-color:var(--r)}
+.src{font-family:var(--mono);font-size:.76rem;color:var(--muted)}
+.nyv{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;background:rgba(255,107,107,.15);border:1px solid rgba(255,107,107,.55);color:#ff8f8f;font-family:var(--font);font-size:.7rem;letter-spacing:0;text-transform:none;font-weight:600;vertical-align:1px}
+.over{border:1px solid var(--line);border-radius:12px;padding:9px 12px;margin:0 0 10px;font-size:.9rem;background:#0f1530}
+.over details{margin-top:4px}.over summary{cursor:pointer;color:var(--lav);font-size:.85rem}.over ul{margin:4px 0 0;padding-left:1.2em;font-size:.85rem}
+.share{border:1px solid var(--line);border-radius:12px;padding:9px 12px;margin:0 0 10px;font-size:.86rem;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
+.share code{font-family:var(--mono);font-size:.78rem;color:var(--lav);word-break:break-all}
+.share .btn{padding:6px 12px;font-size:.85rem}
+.sum{font-size:1.02rem;background:#0a0e1f;border:1px solid var(--line);border-radius:12px;padding:9px 12px;margin:0 0 10px}
+.guide{border:1px dashed rgba(240,196,104,.5);border-radius:12px;padding:9px 12px;margin:0 0 10px;font-size:.9rem}
+.guide ol{margin:4px 0 0;padding-left:1.2em}
+.pick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.opt{text-align:left;border:2px solid var(--line);background:#0f1530;color:var(--text);border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;gap:4px}
+.opt b{font-size:1rem}.opt span{font-size:.8rem;color:var(--muted);line-height:1.35}
+.opt.G{border-color:rgba(79,209,139,.55)}.opt.G b{color:var(--g)}.opt.Y{border-color:rgba(240,196,104,.55)}.opt.Y b{color:var(--y)}.opt.R{border-color:rgba(255,107,107,.55)}.opt.R b{color:var(--r)}
+.opt:hover{background:#161d3c}
+.rcard{border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:#0f1530;margin:0 0 10px}
+.rcard .rk{font-family:var(--mono);font-size:.72rem;color:var(--gold);letter-spacing:.08em;text-transform:uppercase;margin-bottom:6px}
+.rcard p{margin:0 0 8px;font-size:.94rem}
+.rcard details{margin:6px 0 0;font-size:.88rem}.rcard summary{cursor:pointer;color:var(--lav)}.rcard ul{margin:6px 0 0;padding-left:1.2em}
+@media (max-width:560px){.pick{grid-template-columns:minmax(0,1fr)}}
+.res.ok h3{color:var(--g)} .res.no h3{color:var(--r)}
+.res h3{margin:0 0 4px;font-size:1.05rem}
+
+.panel{position:fixed;z-index:10;left:50%;top:50%;transform:translate(-50%,-50%);width:min(620px,calc(100vw - 24px));max-height:calc(100dvh - 40px);overflow:auto;
+  background:rgba(19,26,53,.97);border:1px solid var(--line);border-radius:22px;padding:22px;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.panel h1{font-family:var(--display);font-size:clamp(1.8rem,6vw,2.5rem);line-height:1.05;margin:0 0 8px;letter-spacing:-.02em}
+.panel h1 span{color:var(--gold)}
+.panel h2{font-family:var(--display);margin:0 0 8px}
+.panel .kicker{font-family:var(--mono);font-size:.76rem;color:var(--gold);letter-spacing:.08em;text-transform:uppercase;margin-bottom:6px}
+.panel p{margin:0 0 12px} .panel .muted{color:var(--muted);font-size:.9rem}
+.lesson{border:1px solid var(--line);border-radius:14px;padding:11px 13px;background:#0f1530;margin:8px 0}
+.lesson h3{margin:0 0 4px;font-size:1rem} .lesson p{margin:0;font-size:.94rem}
+.score{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0 12px}
+.score div{background:#0a0e1f;border:1px solid var(--line);border-radius:12px;padding:10px;text-align:center}
+.score b{display:block;font-family:var(--mono);font-size:1.4rem;color:var(--gold);font-variant-numeric:tabular-nums}
+.score span{font-size:.78rem;color:var(--muted)}
+@media (min-width:900px){.stall{left:auto;right:max(16px,env(safe-area-inset-right,0px));top:calc(env(safe-area-inset-top,0px) + 96px);bottom:16px;transform:none;width:440px;max-height:none}}
+@media (max-width:560px){.stall{max-height:66dvh;padding:14px}.talk{bottom:calc(env(safe-area-inset-bottom,0px) + 58px)}}
+</style>
+</head>
+<body>
+<canvas id="scene" aria-label="A low-poly night market with fifteen stalls"></canvas>
+<div class="hud" id="hud" hidden>Stalls labelled <b id="done">0</b>/<b>15</b> · right <b id="right">0</b><div class="dots" id="dots"></div></div>
+<div class="hint" id="hint" hidden>Tap the ground to walk (or WASD). Walk up to a stall.</div>
+<button class="talk" id="talk" type="button" hidden>Talk to the vendor (E)</button>
+
+<section class="stall" id="stall" hidden aria-live="polite"></section>
+
+<section class="panel" id="intro">
+  <div class="kicker">OpenLucid · prototype · evidence game <span class="nyv">Not yet verified</span></div>
+  <h1>The Dream <span>Market</span></h1>
+  <p>Tonight the market is full of ways to have a lucid dream: flashing masks, hypnosis, hammocks, alarm clocks. Researchers have tested every one of them, some many times, some only once.</p>
+  <p>Walk up to a stall and ask: <b>"Show me the studies."</b> The studies land on the counter as books. Then decide how strong the evidence is <i>so far</i>: <b style="color:var(--g)">supported</b>, <b style="color:var(--y)">promising</b> or <b style="color:var(--r)">not yet confirmed</b>, the way a 2012 review of 35 studies did.</p>
+  <div class="say" style="margin-bottom:12px"><div class="key" style="margin:0">
+    <span><i></i>one book = one study</span><span><i style="background:#e0726e"></i><i style="background:#4fd1c5"></i>colours = research groups</span><span><i class="thin"></i>thin = small or weakly reported</span><span><b style="color:var(--g)">✓</b> found an effect</span><span><b>○</b> no effect</span><span><b style="color:var(--y)">?</b> unclear</span><span>🔧 the group built the device</span>
+  </div></div>
+  <div class="row"><button class="btn gold" id="start" type="button">Enter the market</button></div>
+  <p class="muted" style="margin-top:12px">Prototype · Not yet verified. The stall keepers are fictional; the studies are counted from Stumbrys et al. (2012). A study that found no effect doesn't prove a technique can't work.</p>
+</section>
+
+<section class="panel" id="end" hidden>
+  <div class="kicker">The market closes</div>
+  <h2 id="endTitle">All 15 stalls have a light</h2>
+  <div class="score"><div><b id="sOk">0</b><span>same as the review</span></div><div><b id="sG">0</b><span>supported</span></div><div><b id="sOpen">0</b><span>open questions</span></div></div>
+  <div class="lesson"><h3>1. Nothing works reliably for everyone yet</h3><p>None of the techniques was shown to cause lucid dreams reliably, consistently and with a high success rate. Some look promising (p. 1456, p. 1470).</p></div>
+  <div class="lesson"><h3>2. No effect found doesn't mean it can't work</h3><p>Most studies were small, and the average one scored 9.1 out of 28 on a quality checklist (p. 1466). A small study can miss a real effect, and some techniques may work only for some people, like hypnosis for people who are easily hypnotised (p. 1470).</p></div>
+  <div class="lesson"><h3>3. Count the colours, not just the books</h3><p>MILD has the tallest tower, nine studies, all from one group. Tholey's technique has two books, from two independent groups (p. 1467, p. 1468, p. 1471). Independent repeats are what make evidence strong.</p></div>
+  <div class="lesson"><h3>4. Building a device and testing it is normal</h3><p>The groups behind the light masks and the pulse machine tested their own devices. That's how research often starts, and it's why independent groups repeating the tests matter (p. 1470).</p></div>
+  <div class="lesson"><h3>Which stall would you test next?</h3><p style="margin-bottom:8px">Most stalls are open questions: they need more, bigger studies, ideally many nights at home. That's what citizen science and OpenLucid are for.</p><div class="row" id="nextTest"></div><p class="muted" id="nextMsg" style="margin:8px 0 0"></p></div>
+  <p class="src">Source: Stumbrys T, Erlacher D, Schädlich M, Schredl M (2012). Induction of lucid dreams: A systematic review of evidence. Consciousness and Cognition 21: 1456–1475. <a href="https://doi.org/10.1016/j.concog.2012.07.003" target="_blank" rel="noopener">doi.org/10.1016/j.concog.2012.07.003</a>. Newer studies since 2012: see the <a href="/halloffame/">Hall of Fame</a>. Drugs are left out on purpose.</p>
+  <div class="row" style="margin-top:12px"><button class="btn gold" id="again" type="button">Walk the market again</button><a class="btn" href="/games/is-this-a-dream/" style="text-decoration:none">Try reality testing</a></div>
+</section>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function(){
+"use strict";
+const $=id=>document.getElementById(id);
+/* Research groups (book colours). LaBerge/Levitan and colleagues are one group. */
+const GRP={lab:0xe0726e, purcell:0x4fd1c5, schlag:0xb18cff, malamud:0x9fd36b, spoor:0x6aa7ff, zadra:0xffa15c, paul:0xf27ec2, dane:0x7fd6ff, galvin:0xd9c36a, ogil:0x86e0a8, kueny:0xc9a0ff, reis:0x6fd0d0, hearne:0xff8f8f, leslie:0xa8b4ff};
+/* Each book: [group, quality 0 = small or weakly reported / 1 = normal, result 0 = found an effect, 1 = found no effect, 2 = unclear].
+   Facts: Stumbrys et al. (2012), pp. 1466-1471 and Table 3. Originals are the studies the review used; "since" are newer studies (not yet read by us). */
+const D=(c,u)=>({c,u}), NL="NightLight newsletter of the Lucidity Institute (hard to get)";
+const STALLS=[
+ {n:"MILD",c:"G",prop:"brain",what:"Set an intention: next time I'm dreaming, I'll remember that I'm dreaming.",
+  books:Array(9).fill(["lab",0,0]),pitch:"Nine studies so far! All of them ours, mind you.",
+  why:"It seemed to help in all nine studies, so the review rates it green. But every book is from the same research group.",p:"pp. 1467, 1471",
+  tried:"Nine studies at home, all by LaBerge, Levitan and colleagues, most published in their own newsletter.",
+  found:"Practising MILD went with more lucid dreams, but the link was weak. It worked best early in the morning, after 30 to 120 minutes awake, and seemed even better combined with light cues.",
+  unknown:"Whether it holds up in other groups' hands: the reporting scored 2.1 out of 11, and no independent group tested it in the review.",
+  orig:[D("LaBerge (1988), Lucidity Letter 7(2)"),D("Levitan (1989, 1990a, 1990b, 1991a); Levitan & LaBerge (1994); Levitan, LaBerge & Dole (1992); Edelstein & LaBerge (1992); LaBerge, Phillips & Levitan (1994): "+NL)],
+  since:[D("Aspy et al. (2017), NALDIS, Dreaming","10.1037/drm0000059"),D("Aspy (2020), ILDIS, Frontiers in Psychology","10.3389/fpsyg.2020.01746"),D("Erlacher & Stumbrys (2020), sleep-lab study, Frontiers in Psychology","10.3389/fpsyg.2020.01383")]},
+ {n:"Reality testing",c:"G",prop:"clock",what:"Ask yourself during the day whether you're dreaming, and look for things that don't fit.",
+  books:[["lab",1,0],["lab",1,1],["purcell",1,0],["purcell",1,0],["schlag",1,0],["malamud",1,0]],pitch:"Six studies, four different groups. Come and see!",
+  why:"Most of the six studies found more lucid dreams, from four groups, so it's green. One study found no link.",p:"pp. 1467, 1471",
+  tried:"Six field studies, from four research groups.",
+  found:"Most found more lucid dreams; one found no link. Some studies suggest it works better than autosuggestion, hypnosis or intention. Against MILD, the results go both ways.",
+  unknown:"All six were field studies, mostly with people who chose to take part, so it's hard to say how well it works for everyone.",
+  orig:[D("Purcell, Mullington, Moffitt, Hoffmann & Pigeau (1986), Sleep 9(3)","10.1093/sleep/9.3.423"),D("Purcell (1988), doctoral thesis"),D("Malamud (1979), doctoral thesis"),D("Schlag-Gies (1992), diploma thesis"),D("Levitan (1989), "+NL),D("LaBerge (1988), Lucidity Letter 7(2)")],
+  since:[D("Aspy et al. (2017), NALDIS, Dreaming","10.1037/drm0000059")],game:{u:"/games/is-this-a-dream/",t:"Play it: Is This a Dream?"}},
+ {n:"Intention",c:"G",prop:"star",what:"Imagine being in a dream and recognising it, so you'll recognise the next one.",
+  books:[["spoor",1,0],["spoor",1,0],["zadra",1,0],["schlag",1,0]],pitch:"We used it to help people with nightmares.",
+  why:"It helped in several studies, so it's green, mostly in the treatment of nightmares.",p:"pp. 1467, 1471",
+  tried:"Four field studies; three of them used it to treat nightmares.",
+  found:"About half of the nightmare sufferers had lucid dreams within one to three months. In one comparison it worked a bit less well than reality testing.",
+  unknown:"Most of these studies were about nightmares, with few people, not about inducing lucid dreams as such.",
+  orig:[D("Zadra & Pihl (1997), Psychotherapy and Psychosomatics 66(1)","10.1159/000289106"),D("Spoormaker, van den Bout & Meijer (2003), Dreaming 13(3)","10.1023/A:1025325529560"),D("Spoormaker & van den Bout (2006), Psychotherapy and Psychosomatics 75(6)","10.1159/000095446"),D("Schlag-Gies (1992), diploma thesis")],since:[]},
+ {n:"Autosuggestion",c:"Y",prop:"cushion",what:"Relax before sleep and tell yourself you'll have a lucid dream.",
+  books:[["lab",1,1],["schlag",1,0]],pitch:"Two studies, and they don't agree. Yet.",
+  why:"Two studies that disagree: promising, needs more studies.",p:"pp. 1467, 1471",
+  tried:"Two studies.",found:"One found more lucid dreams, the other found no effect. It may be more useful for people who already have lucid dreams often.",
+  unknown:"Why the two studies disagree.",
+  orig:[D("Levitan (1989), "+NL),D("Schlag-Gies (1992), diploma thesis")],since:[]},
+ {n:"Tholey's combined technique",c:"G",prop:"scroll",what:"Reality testing, imagining a lucid dream, and suggestion while falling asleep, together.",
+  books:[["paul",1,0],["zadra",1,0]],pitch:"Only two books, but have a look at who wrote them.",
+  why:"Two studies by independent groups, both with fair quality: green, and one of the most promising.",p:"pp. 1468, 1470, 1471",
+  tried:"Two field studies by two independent research groups, of moderate quality (15.5 out of 28).",
+  found:"Significantly more lucid dreams, especially for people with earlier lucid dreams, but also for beginners compared with a control group.",
+  unknown:"It's still only two studies.",
+  orig:[D("Paulsson & Parker (2006), Dreaming 16(1)","10.1037/1053-0797.16.1.22"),D("Zadra, Donderi & Pihl (1992), Dreaming 2(2)","10.1037/h0094350")],since:[]},
+ {n:"Post-hypnotic suggestion",c:"Y",prop:"spiral",what:"Under hypnosis, someone suggests you'll have a lucid dream the next night.",
+  books:[["dane",1,0],["galvin",1,1],["galvin",1,0],["purcell",1,1]],pitch:"Fourteen of fifteen people, in one study. The next one is still to come.",
+  why:"A striking first result that the next lab study couldn't repeat: promising, needs more studies.",p:"pp. 1468, 1470, 1471",
+  tried:"Two sleep-lab studies and two field studies.",
+  found:"In one lab study, 14 of 15 easily hypnotised women had a lucid dream in one night, though mostly in non-REM sleep. A second lab study didn't repeat this. In the field, one study saw lucid dreams within nine weeks; another saw no effect in three.",
+  unknown:"It may depend strongly on how easily someone can be hypnotised.",
+  orig:[D("Dane (1984), doctoral thesis"),D("Galvin (1993), doctoral thesis"),D("Purcell, Mullington, Moffitt, Hoffmann & Pigeau (1986), Sleep 9(3)","10.1093/sleep/9.3.423")],since:[]},
+ {n:"Alpha feedback",c:"R",prop:"screen",what:"Train your brain's alpha rhythm with EEG feedback.",
+  books:[["ogil",1,1]],pitch:"One study so far, and it showed nothing. The idea is still interesting.",
+  why:"Tested once, and no effect was found: not yet confirmed.",p:"pp. 1468, 1470, 1471",
+  tried:"One study.",found:"Training had no effect on lucidity, and no effect on alpha during REM sleep.",
+  unknown:"Whether alpha and lucidity are linked at all is still unclear.",
+  orig:[D("Ogilvie, Hunt, Tyson, Lucescu & Jeakins (1982), Perceptual and Motor Skills 55(3)","10.2466/pms.1982.55.3.795")],since:[]},
+ {n:"Counting back into a dream",c:"Y",prop:"abacus",what:"Wake from a dream, lie still, and count while falling asleep again.",
+  books:[["lab",0,0]],pitch:"Almost one in four tries worked. Only one study, though.",
+  why:"A good success rate in one small study: promising, needs more studies.",p:"pp. 1468, 1470, 1471",
+  tried:"One study, of low quality.",found:"43 of 191 attempts (23%) led to a lucid dream. Counting worked a little better than focusing on the body, but people counting more often didn't fall asleep again.",
+  unknown:"Whether it works again in a better study.",
+  orig:[D("Levitan (1991b), "+NL)],since:[]},
+ {n:"Light cues during REM",c:"G",prop:"mask",tag:true,what:"A mask flashes light on your eyelids during REM sleep.",
+  books:[["lab",0,0],["lab",0,0],["lab",0,0],["lab",1,0]],pitch:"We built this mask, and tested it four times.",
+  why:"It worked in several studies, so it's green. All four come from the group that developed the masks, which is why independent tests matter.",p:"pp. 1468, 1470, 1471",
+  tried:"One lab study and three field studies with the DreamLight, DreamLink and NovaDreamer masks. One was of fair quality, three rather poor.",
+  found:"The light can show up in the dream and make people lucid. Alone it seemed slightly weaker than MILD; together they looked more promising.",
+  unknown:"All results are from the group that developed the devices, so unsuccessful trials may never have been published.",
+  orig:[D("LaBerge & Levitan (1995), Dreaming 5(3)","10.1037/h0094432"),D("LaBerge, Levitan, Rich & Dement (1988), Sleep Research abstract"),D("LaBerge (1988), Lucidity Letter 7(2)"),D("Levitan & LaBerge (1994), "+NL)],
+  since:[D("Jalal et al. (2019), are portable devices reliable?, Frontiers in Neuroscience","10.3389/fnins.2019.00428")]},
+ {n:"Sound cues during REM",c:"Y",prop:"speaker",what:"A voice or a tone is played during REM sleep.",
+  books:[["kueny",0,2],["lab",0,0],["ogil",0,2],["reis",0,2]],pitch:"A tone that slowly gets louder seems best. More studies welcome!",
+  why:"Some signs that it helps, but the results aren't conclusive: promising, needs more studies.",p:"pp. 1469, 1470, 1471",
+  tried:"Three sleep-lab studies and one field study, of low average quality.",
+  found:"Some signs it helps, not conclusive. A voice and a tone did equally well; a sound that slowly gets louder seemed better than a steady one.",
+  unknown:"Whether it works reliably, and when in REM sleep to play it.",
+  orig:[D("Kueny (1985), doctoral thesis"),D("LaBerge, Owens, Nagel & Dement (1981), Sleep Research abstract"),D("Ogilvie et al. (1983)"),D("Reis (1989), Bewusst Sein, in German")],since:[]},
+ {n:"Vibration",c:"Y",prop:"buzzer",what:"A vibrating cue on the body during REM sleep.",
+  books:[["reis",0,2]],pitch:"Some lucid dreams, mixed with other methods.",
+  why:"One study with some lucid dreams, but mixed with other methods: needs more studies.",p:"pp. 1469, 1471",
+  tried:"One field study, combined with reflection and sometimes with sound.",found:"Some lucid dreams.",
+  unknown:"What the vibration did on its own: too many conditions were mixed.",
+  orig:[D("Reis (1989), Bewusst Sein, in German")],since:[]},
+ {n:"Electric pulse on the wrist",c:"Y",prop:"bolt",tag:true,what:"A small electric pulse on the wrist during REM sleep.",
+  books:[["hearne",0,0]],pitch:"Half of my twelve sleepers became lucid with my dream machine.",
+  why:"One study with a good result, by the group that built the machine: promising, needs more studies.",p:"pp. 1469, 1470, 1471",
+  tried:"One sleep-lab study: twelve people, one night each.",
+  found:"Six became lucid because of the pulse; two more became lucid but woke up at the signal.",
+  unknown:"Whether others can repeat it: another researcher reported little success with the same machine.",
+  orig:[D("Hearne (1983), Journal of Mental Imagery 7(1)")],since:[]},
+ {n:"Rocking in a hammock",c:"Y",prop:"hammock",what:"Gentle rocking while you sleep in a hammock.",
+  books:[["leslie",1,2]],pitch:"Rocking may make dreams more self-aware. One study so far.",
+  why:"One study with some signs: promising, needs more studies.",p:"pp. 1469, 1470, 1471",
+  tried:"One study, in a hammock, of fair quality.",found:"Some signs of more self-reflection in dreams, not conclusive.",
+  unknown:"Whether rocking really leads to lucid dreams.",
+  orig:[D("Leslie & Ogilvie (1996), Dreaming 6(1)","10.1037/h0094442")],since:[]},
+ {n:"Water on the skin",c:"R",prop:"bucket",what:"A splash of water during REM sleep.",
+  books:[["hearne",1,1]],pitch:"Tried once, nothing showed up. Still a fun idea!",
+  why:"Tested once without success: not yet confirmed.",p:"pp. 1470, 1471",
+  tried:"One study.",found:"No success; the review rates it red.",unknown:"Whether water can trigger lucid dreams at all is very unclear.",
+  orig:[D("Hearne (1983), Journal of Mental Imagery 7(1)")],since:[]},
+ {n:"Wake up, back to bed",c:"G",prop:"alarm",what:"Wake up 30 to 120 minutes early, stay awake a while, go back to sleep.",
+  books:[["lab",0,0],["lab",0,0],["lab",0,0],["lab",0,0],["lab",0,0]],pitch:"Naps after a short wake beat the night before.",
+  why:"It helped in several studies, so it's green, but only ever together with MILD.",p:"pp. 1467, 1470, 1471",
+  tried:"Several studies, all by the MILD group, and always together with MILD.",
+  found:"Naps after 30 to 120 minutes awake in the early morning gave more lucid dreams than the night before. Shorter or longer breaks seemed less useful.",
+  unknown:"How well it works on its own: in the review it was never tested without MILD.",
+  orig:[D("Edelstein & LaBerge (1992); LaBerge, Phillips & Levitan (1994); Levitan (1990a, 1991a); Levitan, LaBerge & Dole (1992): "+NL)],
+  since:[D("Erlacher & Stumbrys (2020), sleep-lab study, Frontiers in Psychology","10.3389/fpsyg.2020.01383"),D("Aspy (2020), ILDIS, Frontiers in Psychology","10.3389/fpsyg.2020.01746")]}
+];
+const NAME={G:"Supported in several studies",Y:"Promising, needs more studies",R:"Not yet confirmed"}, SHORT={G:"Green",Y:"Yellow",R:"Red"}, LAMP={G:0x4fd18b,Y:0xf0c468,R:0xff6b6b};
+
+
+/* ---------- scene ---------- */
+const canvas=$("scene"), renderer=new THREE.WebGLRenderer({canvas,antialias:true});
+renderer.setPixelRatio(Math.min(2,window.devicePixelRatio||1)); renderer.shadowMap.enabled=true;
+const scene=new THREE.Scene(); scene.background=new THREE.Color(0x0c1124); scene.fog=new THREE.Fog(0x0c1124,26,58);
+const camera=new THREE.PerspectiveCamera(48,1,.1,200);
+scene.add(new THREE.HemisphereLight(0x9aa6ff,0x0c1124,.6));
+const moonL=new THREE.DirectionalLight(0xb8c0ff,.55); moonL.position.set(-10,22,8); moonL.castShadow=true; moonL.shadow.mapSize.set(1024,1024);
+Object.assign(moonL.shadow.camera,{left:-25,right:25,top:25,bottom:-25}); scene.add(moonL);
+const M=(c,o={})=>new THREE.MeshStandardMaterial(Object.assign({color:c,flatShading:true,roughness:.85},o));
+function box(w,h,d,c,par,x,y,z,o){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),M(c,o));m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;par.add(m);return m}
+// ground and plaza
+const ground=new THREE.Mesh(new THREE.CircleGeometry(40,48),M(0x1b2250)); ground.rotation.x=-Math.PI/2; ground.receiveShadow=true; scene.add(ground);
+const plaza=new THREE.Mesh(new THREE.CircleGeometry(9,32),M(0x232c5c)); plaza.rotation.x=-Math.PI/2; plaza.position.y=.01; plaza.receiveShadow=true; scene.add(plaza);
+for(let i=0;i<24;i++){const t=new THREE.Mesh(new THREE.CircleGeometry(.5,6),M(0x2b356e));t.rotation.x=-Math.PI/2;const a=i/24*Math.PI*2;t.position.set(Math.cos(a)*7.4,.02,Math.sin(a)*7.4);scene.add(t)}
+// moon and stars
+const moon=new THREE.Group(); const mA=new THREE.Mesh(new THREE.CircleGeometry(3,40),new THREE.MeshBasicMaterial({color:0x8c98ff,fog:false}));
+const mB=new THREE.Mesh(new THREE.CircleGeometry(2.5,40),new THREE.MeshBasicMaterial({color:0x0c1124,fog:false})); mB.position.set(1.1,.5,.01); moon.add(mA,mB); moon.position.set(-14,26,-46); scene.add(moon);
+for(let i=0;i<120;i++){const s=new THREE.Mesh(new THREE.CircleGeometry(.08,5),new THREE.MeshBasicMaterial({color:0xb8c0ff,fog:false}));const a=Math.random()*Math.PI*2,r=50+Math.random()*10;s.position.set(Math.cos(a)*r,10+Math.random()*30,Math.sin(a)*r);s.lookAt(0,0,0);scene.add(s)}
+// central lantern pole
+box(.3,5,.3,0x3a3f74,scene,0,2.5,0); const centreLamp=new THREE.PointLight(0xffd59a,1.1,22,2); centreLamp.position.set(0,5,0); scene.add(centreLamp);
+const bulb=new THREE.Mesh(new THREE.IcosahedronGeometry(.45,0),new THREE.MeshBasicMaterial({color:0xffe2a8})); bulb.position.set(0,5.2,0); scene.add(bulb);
+
+function signTex(txt){const c=document.createElement("canvas");c.width=512;c.height=128;const g=c.getContext("2d");g.fillStyle="#141b3d";g.fillRect(0,0,512,128);
+  g.strokeStyle="#8c98ff";g.lineWidth=8;g.strokeRect(6,6,500,116);g.fillStyle="#f2f3fa";g.textAlign="center";g.textBaseline="middle";
+  let fs=58;g.font="700 "+fs+"px Segoe UI, Arial";while(g.measureText(txt).width>470&&fs>26){fs-=2;g.font="700 "+fs+"px Segoe UI, Arial"}g.fillText(txt,256,66);
+  const t=new THREE.CanvasTexture(c);t.anisotropy=4;return t}
+function tagTex(){const c=document.createElement("canvas");c.width=256;c.height=64;const g=c.getContext("2d");g.fillStyle="#f2f3fa";g.fillRect(0,0,256,64);g.fillStyle="#0c1124";g.font="700 30px Segoe UI, Arial";g.textAlign="center";g.textBaseline="middle";g.fillText("\u{1F527} built the device",128,34);return new THREE.CanvasTexture(c)}
+
+/* a simple low-poly person; hat style varies */
+function vendor(color,hat,seed){
+  const g=new THREE.Group(); const skin=[0xd9a27c,0xc58e6b,0xe8c3a0,0x9c6b4e][seed%4];
+  box(.9,1.1,.6,color,g,0,.55,0); const head=new THREE.Mesh(new THREE.IcosahedronGeometry(.42,1),M(skin)); head.position.y=1.45; head.castShadow=true; g.add(head);
+  box(.09,.09,.04,0x1d1410,g,-.14,1.52,.38); box(.09,.09,.04,0x1d1410,g,.14,1.52,.38); box(.18,.04,.04,0x7a3b3b,g,0,1.32,.38);
+  if(hat===0){const h=new THREE.Mesh(new THREE.ConeGeometry(.42,.7,6),M(0x6f7ae0));h.position.y=2.0;g.add(h)}
+  else if(hat===1){box(.95,.06,.95,0x2a2f55,g,0,1.8,0);box(.55,.4,.55,0x2a2f55,g,0,2.0,0)}
+  else if(hat===2){const h=new THREE.Mesh(new THREE.IcosahedronGeometry(.45,0),M(0x3e2a1f));h.position.set(0,1.62,-.08);h.scale.set(1,.7,1);g.add(h)}
+  else {const h=new THREE.Mesh(new THREE.TorusGeometry(.35,.08,5,10),M(0xf0c468));h.rotation.x=Math.PI/2;h.position.y=1.82;g.add(h)}
+  return g;
+}
+/* little props so each stall is recognisable */
+function prop(kind,par){const P=new THREE.Group();par.add(P);
+  const add=(geo,c,x,y,z,rx=0,ry=0,rz=0,o)=>{const m=new THREE.Mesh(geo,M(c,o));m.position.set(x,y,z);m.rotation.set(rx,ry,rz);m.castShadow=true;P.add(m);return m};
+  switch(kind){
+   case "brain": add(new THREE.IcosahedronGeometry(.32,1),0xf2a6c8,0,.32,0);break;
+   case "clock": add(new THREE.CylinderGeometry(.3,.3,.1,12),0xf2f3fa,0,.4,0,Math.PI/2);add(new THREE.BoxGeometry(.04,.22,.02),0x0c1124,0,.45,.06);break;
+   case "star": add(new THREE.OctahedronGeometry(.3,0),0xf0c468,0,.38,0,0,0,0,{emissive:0xf0c468,emissiveIntensity:.4});break;
+   case "cushion": add(new THREE.BoxGeometry(.6,.18,.45),0x8c98ff,0,.1,0);break;
+   case "scroll": add(new THREE.CylinderGeometry(.09,.09,.6,8),0xe8d7a8,0,.12,0,0,0,Math.PI/2);break;
+   case "spiral": add(new THREE.TorusGeometry(.25,.05,5,16),0xb18cff,0,.4,0);add(new THREE.TorusGeometry(.13,.04,5,12),0xf2f3fa,0,.4,.01);break;
+   case "screen": add(new THREE.BoxGeometry(.6,.4,.06),0x0a0e1f,0,.35,0,0,0,0,{emissive:0x1d6d4a,emissiveIntensity:.6});break;
+   case "abacus": add(new THREE.BoxGeometry(.6,.4,.06),0x6f5038,0,.3,0);for(let i=0;i<4;i++)add(new THREE.IcosahedronGeometry(.05,0),0xf0c468,-.15+i*.1,.3,.05);break;
+   case "mask": add(new THREE.BoxGeometry(.55,.2,.12),0x161d3c,0,.25,0);add(new THREE.BoxGeometry(.1,.06,.02),0xffffff,-.12,.27,.07,0,0,0,{emissive:0xffffff,emissiveIntensity:1});add(new THREE.BoxGeometry(.1,.06,.02),0xffffff,.12,.27,.07,0,0,0,{emissive:0xffffff,emissiveIntensity:1});break;
+   case "speaker": add(new THREE.BoxGeometry(.35,.5,.3),0x2a2f55,0,.25,0);add(new THREE.CylinderGeometry(.11,.11,.03,12),0x8c98ff,0,.3,.16,Math.PI/2);break;
+   case "buzzer": add(new THREE.CylinderGeometry(.18,.18,.12,10),0x86e0a8,0,.08,0);break;
+   case "bolt": add(new THREE.ConeGeometry(.12,.5,4),0xf0c468,0,.3,0,0,0,.4,{emissive:0xf0c468,emissiveIntensity:.5});break;
+   case "hammock": add(new THREE.BoxGeometry(.9,.05,.35),0xd9c36a,0,.25,0,0,0,.15);break;
+   case "bucket": add(new THREE.CylinderGeometry(.22,.17,.35,10),0x7fd6ff,0,.18,0);break;
+   case "alarm": add(new THREE.CylinderGeometry(.22,.22,.12,12),0xff6b6b,0,.3,0,Math.PI/2);add(new THREE.IcosahedronGeometry(.08,0),0xf0c468,-.15,.48,0);add(new THREE.IcosahedronGeometry(.08,0),0xf0c468,.15,.48,0);break;
+  }return P}
+
+const R0=13, N=STALLS.length, stallObjs=[];
+const stripeCols=[0x8c98ff,0x6f7ae0,0xb18cff,0x4fd1c5,0xf27ec2];
+STALLS.forEach((s,i)=>{
+  const a=i/N*Math.PI*2-Math.PI/2, g=new THREE.Group(); g.position.set(Math.cos(a)*R0,0,Math.sin(a)*R0); g.lookAt(0,0,0); scene.add(g);
+  box(3.2,1.05,1.1,0x3a3f74,g,0,.52,0);                       // counter (front faces the plaza: +z)
+  box(3.4,.08,1.3,0x4a5090,g,0,1.08,0);                       // counter top
+  box(.12,2.6,.12,0x3a3f74,g,-1.6,1.3,-.9); box(.12,2.6,.12,0x3a3f74,g,1.6,1.3,-.9);
+  const aw=stripeCols[i%stripeCols.length];
+  for(let k=0;k<5;k++)box(.7,.08,1.9,k%2?0xf2f3fa:aw,g,-1.4+k*.7,2.75,-.2,{}).rotation.x=-.25;
+  const sign=new THREE.Mesh(new THREE.PlaneGeometry(2.8,.7),new THREE.MeshBasicMaterial({map:signTex(s.n)})); sign.position.set(0,3.25,.15); g.add(sign);
+  const lampMat=new THREE.MeshStandardMaterial({color:0x2a3258,emissive:0x000000,flatShading:true}); const lamp=new THREE.Mesh(new THREE.IcosahedronGeometry(.32,0),lampMat); lamp.position.set(0,3.95,.05); g.add(lamp);
+  const lampLight=new THREE.PointLight(0xffffff,0,8,2); lampLight.position.set(0,3.4,1.2); g.add(lampLight);
+  const v=vendor(stripeCols[(i+2)%stripeCols.length],i%4,i); v.position.set(.9,0,-.75); g.add(v);
+  if(s.tag){const t=new THREE.Mesh(new THREE.PlaneGeometry(.9,.23),new THREE.MeshBasicMaterial({map:tagTex()}));t.position.set(0,2.25,.36);v.add(t)}
+  box(.9,.08,.45,0x4a5090,g,-1.0,1.75,-.75); const pr=prop(s.prop,g); pr.position.set(-1.0,1.79,-.75);
+  const bookRoot=new THREE.Group(); bookRoot.position.set(.1,1.12,.2); g.add(bookRoot);
+  const front=new THREE.Vector3(Math.cos(a)*(R0-2.2),0,Math.sin(a)*(R0-2.2));
+  stallObjs.push({g,lamp,lampLight,bookRoot,front,vendor:v,books:[],shown:false,label:null});
+});
+// string lights between stalls
+for(let i=0;i<N;i++){const a1=i/N*Math.PI*2-Math.PI/2, a2=(i+1)/N*Math.PI*2-Math.PI/2;
+  for(let k=1;k<6;k++){const t=k/6,a=a1+(a2-a1)*t,sag=Math.sin(t*Math.PI)*.6;const b=new THREE.Mesh(new THREE.IcosahedronGeometry(.08,0),new THREE.MeshBasicMaterial({color:k%2?0xf0c468:0x8c98ff}));
+    b.position.set(Math.cos(a)*(R0+.2),3.9-sag,Math.sin(a)*(R0+.2));scene.add(b)}}
+
+/* ---------- player: low-poly Davor ---------- */
+let seed=7; const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};
+const player=new THREE.Group(); scene.add(player);
+(function buildDavor(){
+  const g=new THREE.Group(); g.scale.setScalar(.62); player.add(g);
+  const add=(geo,c,x,y,z,rx=0,ry=0,rz=0)=>{const m=new THREE.Mesh(geo,M(c));m.position.set(x,y,z);m.rotation.set(rx,ry,rz);m.castShadow=true;g.add(m);return m};
+  const skin=0xd9a27c, hairC=[0x3e2a1f,0x4d3426,0x5e4130,0x6f5038];
+  add(new THREE.BoxGeometry(.32,1.0,.32),0x2a2f55,-.25,.5,0); add(new THREE.BoxGeometry(.32,1.0,.32),0x2a2f55,.25,.5,0);   // legs
+  add(new THREE.CylinderGeometry(.62,.72,1.3,7),0xf2f3fa,0,1.65,0);
+  add(new THREE.CylinderGeometry(.2,.17,1.1,6),0xf2f3fa,-.8,1.6,0,0,0,.15); add(new THREE.CylinderGeometry(.2,.17,1.1,6),0xf2f3fa,.8,1.6,0,0,0,-.15);
+  const head=add(new THREE.IcosahedronGeometry(.62,1),skin,0,2.85,0); head.scale.set(.88,1.1,.92);
+  for(let i=0;i<70;i++){const yy=3.45-rnd()*1.3, front=.95;let a=front+rnd()*(Math.PI-front);if(rnd()<.5)a=-a;const rad=.58+(yy<2.6?(2.6-yy)*.35:0)+rnd()*.06;
+    add(new THREE.IcosahedronGeometry(.1+rnd()*.07,0),hairC[Math.floor(rnd()*4)],Math.sin(a)*rad,yy,Math.cos(a)*rad-.05,rnd()*3,rnd()*3,rnd()*3)}
+  for(let i=0;i<24;i++){const th=.3+rnd()*.8,ph=(rnd()*2-1)*Math.PI;let z=Math.sin(th)*Math.cos(ph)*.6-.1;if(z>.02)z=.02-rnd()*.1;
+    add(new THREE.IcosahedronGeometry(.12+rnd()*.05,0),hairC[Math.floor(rnd()*2)],Math.sin(th)*Math.sin(ph)*.6,2.95+Math.cos(th)*.62,z)}
+  const bd=add(new THREE.IcosahedronGeometry(.44,1),0x9a918a,0,2.55,.17); bd.scale.set(.95,.5,.72);
+  add(new THREE.BoxGeometry(.11,.11,.05),0x3b2416,-.18,2.92,.55); add(new THREE.BoxGeometry(.11,.11,.05),0x3b2416,.18,2.92,.55);
+  const z=new THREE.Shape();z.moveTo(-.35,0);z.lineTo(-.15,.3);z.lineTo(0,.05);z.lineTo(.15,.3);z.lineTo(.35,0);z.lineTo(.27,0);z.lineTo(.15,.18);z.lineTo(0,-.07);z.lineTo(-.15,.18);z.lineTo(-.27,0);
+  const zm=new THREE.Mesh(new THREE.ShapeGeometry(z),new THREE.MeshBasicMaterial({color:0xf0c468}));zm.scale.set(.45,.45,1);zm.position.set(.3,1.9,.69);g.add(zm);
+})();
+player.position.set(0,0,4);
+const ring=new THREE.Mesh(new THREE.RingGeometry(.35,.48,24),new THREE.MeshBasicMaterial({color:0xf0c468,transparent:true,opacity:.0})); ring.rotation.x=-Math.PI/2; ring.position.y=.03; scene.add(ring);
+
+/* ---------- books ---------- */
+function markTex(k){const c=document.createElement("canvas");c.width=64;c.height=64;const g=c.getContext("2d");g.lineWidth=9;g.lineCap="round";
+  if(k===0){g.strokeStyle="#4fd18b";g.beginPath();g.moveTo(14,34);g.lineTo(27,46);g.lineTo(51,18);g.stroke()}
+  else if(k===1){g.strokeStyle="#f2f3fa";g.beginPath();g.arc(32,32,18,0,Math.PI*2);g.stroke()}
+  else {g.fillStyle="#f0c468";g.font="800 50px Segoe UI, Arial";g.textAlign="center";g.textBaseline="middle";g.fillText("?",32,36)}
+  return new THREE.CanvasTexture(c)}
+const MARKS=[markTex(0),markTex(1),markTex(2)];
+function makeBook(b){const [grp,q,res]=b, h=q?.22:.09;
+  const m=new THREE.Mesh(new THREE.BoxGeometry(.72,h,.5),M(GRP[grp])); m.castShadow=true;
+  const sz=Math.max(.16,h*1.25), mk=new THREE.Mesh(new THREE.PlaneGeometry(sz,sz),new THREE.MeshBasicMaterial({map:MARKS[res],transparent:true}));
+  mk.position.set(.22,0,.255); m.add(mk);
+  m.userData.h=h; return m}
+function showBooks(si){const S=stallObjs[si]; if(S.shown) return; S.shown=true;
+  const cols=Math.ceil(STALLS[si].books.length/10);
+  STALLS[si].books.forEach((b,k)=>{const m=makeBook(b);const col=Math.floor(k/10),row=k%10;
+    const prevH=S.books.filter(x=>x.userData.col===col).reduce((s,x)=>s+x.userData.h,0);
+    m.userData.col=col; m.userData.targetY=prevH+m.userData.h/2; m.position.set((col-(cols-1)/2)*.86,4+k*.5,0); m.rotation.y=(Math.random()-.5)*.25; m.userData.delay=k*.12; m.userData.t0=performance.now()/1000;
+    S.bookRoot.add(m); S.books.push(m)})}
+
+/* ---------- camera, resize, loop ---------- */
+function resize(){camera.userData.side=undefined;const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.fov=w/h<.9?62:48;camera.updateProjectionMatrix()}
+addEventListener("resize",resize);resize();
+let target=null, near=-1, playing=false, ending=false, camT=new THREE.Vector3(), keys={};
+const clock=new THREE.Clock();
+function loop(){const dt=Math.min(.05,clock.getDelta()), t=clock.elapsedTime;
+  // movement
+  if(playing&&$("stall").hidden){let mv=new THREE.Vector3((keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0),0,(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0));
+    if(mv.lengthSq()>0){target=null;
+      // keys move relative to the camera: up = away from the camera
+      const fw=player.position.clone().sub(camera.position);fw.y=0;fw.normalize();const rt=new THREE.Vector3(-fw.z,0,fw.x);
+      const w=new THREE.Vector3().addScaledVector(fw,-mv.z).addScaledVector(rt,mv.x).normalize().multiplyScalar(6*dt);
+      player.position.add(w);player.rotation.y=Math.atan2(w.x,w.z)}
+    else if(target){const d=target.clone().sub(player.position);d.y=0;const L=d.length();if(L<.1){target=null}else{d.normalize();const st=Math.min(L,6*dt);player.position.addScaledVector(d,st);player.rotation.y=Math.atan2(d.x,d.z)}}
+    const r=Math.hypot(player.position.x,player.position.z);if(r>R0-1.4){player.position.multiplyScalar((R0-1.4)/r)}
+    player.position.y=(mv.lengthSq()>0||target)?Math.abs(Math.sin(t*12))*.08:0;
+  }
+  ring.material.opacity=target?.7:0; if(target)ring.position.set(target.x,.03,target.z);
+  // nearest stall
+  let best=-1,bd=3.2; stallObjs.forEach((S,i)=>{const d=S.front.distanceTo(new THREE.Vector3(player.position.x,0,player.position.z));if(d<bd){bd=d;best=i}});
+  if(best!==near){near=best; $("talk").hidden=!(playing&&near>=0&&$("stall").hidden); if(near>=0)$("talk").textContent="Talk to the "+STALLS[near].n+" vendor (E)"}
+  // books falling
+  const now=performance.now()/1000;
+  stallObjs.forEach(S=>S.books.forEach(m=>{const e=now-m.userData.t0-m.userData.delay;if(e<0)return;const y=Math.max(m.userData.targetY,4-e*e*14);m.position.y=y}));
+  // vendors bob, lamps glow
+  stallObjs.forEach((S,i)=>{S.vendor.position.y=Math.abs(Math.sin(t*2+i))*.04; if(S.label){const k=.7+.3*Math.sin(t*3+i);S.lamp.material.emissiveIntensity=k;S.lampLight.intensity=1.3*k}});
+  // camera
+  if(ending){camT.lerp(new THREE.Vector3(0,34,22),.02);camera.position.copy(camT);camera.lookAt(0,0,0)}
+  else if(cur>=0){ // talking: look at the counter from the plaza side, books in the upper half of the screen
+    const c=stallObjs[cur].g.position, inw=c.clone().multiplyScalar(-1).normalize(), nar=innerWidth/innerHeight<.9;
+    const want=c.clone().addScaledVector(inw,nar?6.2:4.6).add(new THREE.Vector3(0,nar?3.6:2.9,0));
+    camT.lerp(want,.08);camera.position.copy(camT);camera.lookAt(c.x+inw.x*.4,nar?.4:.9,c.z+inw.z*.4)}
+  else{ // walking: camera on the plaza side of the player, looking out towards the stalls
+    const r=Math.hypot(player.position.x,player.position.z), nar=innerWidth/innerHeight<.9;
+    const inw=r>.5?new THREE.Vector3(-player.position.x/r,0,-player.position.z/r):new THREE.Vector3(0,0,1);
+    const want=player.position.clone().addScaledVector(inw,nar?9:8).add(new THREE.Vector3(0,nar?8:6.5,0));
+    camT.lerp(want,.06);camera.position.copy(camT);camera.lookAt(player.position.x,1.6,player.position.z)}
+  player.visible=cur<0;
+  // with the side panel open on wide screens, shift the picture left so the counter stays visible
+  const side=cur>=0&&innerWidth>=900; if(side!==camera.userData.side){camera.userData.side=side; if(side)camera.setViewOffset(innerWidth,innerHeight,230,0,innerWidth,innerHeight); else camera.clearViewOffset()}
+  renderer.render(scene,camera);requestAnimationFrame(loop)}
+camT.set(0,9,14); requestAnimationFrame(loop);
+
+/* ---------- input ---------- */
+const ray=new THREE.Raycaster(), ptr=new THREE.Vector2();
+canvas.addEventListener("pointerdown",e=>{if(!playing||!$("stall").hidden)return;ptr.x=e.clientX/innerWidth*2-1;ptr.y=-(e.clientY/innerHeight)*2+1;ray.setFromCamera(ptr,camera);
+  const hit=ray.intersectObject(ground)[0]; if(hit){target=hit.point.clone();target.y=0}});
+addEventListener("keydown",e=>{const k=e.key.toLowerCase();if(["w","a","s","d","arrowup","arrowdown","arrowleft","arrowright"].includes(k)){keys[k]=true;e.preventDefault()}
+  if(k==="e"&&playing&&near>=0&&$("stall").hidden){openStall(near)}
+  if(!$("stall").hidden&&stallObjs[cur]&&stallObjs[cur].shown&&!stallObjs[cur].label&&["g","y","r"].includes(k)){guided=false;label(k.toUpperCase())}
+  if(k==="escape"&&!$("stall").hidden)closeStall()});
+addEventListener("keyup",e=>{keys[e.key.toLowerCase()]=false});
+$("talk").onclick=()=>{if(near>=0)openStall(near)};
+
+/* ---------- stall dialogue ---------- */
+let cur=-1, right=0;
+const slug=n=>"stall-"+n.toLowerCase().replace(/['’]s(?![a-z])/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
+function openStall(i){cur=i;const s=STALLS[i],S=stallObjs[i];$("talk").hidden=true;$("hint").hidden=true;
+  try{history.replaceState(null,"","#"+slug(s.n))}catch(e){}
+  let h='<div class="kicker">Stall '+(i+1)+' of 15 <span class="nyv">Not yet verified</span></div><h2>'+s.n+'</h2><p>'+s.what+'</p><div class="say"><b>Stall keeper:</b> “'+s.pitch+'”</div>';
+  if(S.label){h+=resultHTML(i)+shareHTML(i)+'<div class="row"><button class="btn" id="bye" type="button">Walk on</button></div>'}
+  else if(!S.shown){h+='<div class="row"><button class="btn gold" id="show" type="button">“Show me the studies.”</button><button class="btn" id="bye" type="button">Walk on</button></div>'}
+  else h+=pickHTML();
+  $("stall").innerHTML=h;$("stall").hidden=false;wire()}
+function shareHTML(i){const url=location.origin+location.pathname+"#"+slug(STALLS[i].n);
+  return '<div class="share"><span>Link to this stall:</span><code>'+url+'</code><button class="btn" type="button" id="copy">Copy link</button>'+
+    '<p class="src" style="margin:6px 0 0">Did you work on one of these studies, or see a mistake? Tell us: <a href="/questions/">openlucid.nl/questions</a></p></div>'}
+function keyHTML(){return '<div class="key"><span><i></i>one book = one study</span><span><i style="background:#e0726e"></i>colour = research group</span><span><i class="thin"></i>thin = small or weakly reported</span><span><b style="color:var(--g)">✓</b> found an effect</span><span><b>○</b> found no effect</span><span><b style="color:var(--y)">?</b> unclear</span></div>'}
+let guided=true;
+function counts(s){const groups=new Set(s.books.map(b=>b[0])).size;return {n:s.books.length,groups,yes:s.books.filter(b=>b[2]===0).length,no:s.books.filter(b=>b[2]===1).length,un:s.books.filter(b=>b[2]===2).length,thin:s.books.filter(b=>!b[1]).length}}
+function pickHTML(){const s=STALLS[cur],k=counts(s);
+  let sum='<div class="sum"><b>'+k.n+'</b> stud'+(k.n>1?'ies':'y')+' · <b style="color:var(--g)">'+k.yes+' ✓</b> · <b>'+k.no+' ○</b>'+(k.un?' · <b style="color:var(--y)">'+k.un+' ?</b>':'')+' · <b>'+k.groups+'</b> research group'+(k.groups>1?'s':'')+(k.thin?' · '+k.thin+' thin':'')+(s.tag?' · 🔧 the group built the device':'')+'</div>';
+  let guide='';
+  if(guided){guide='<div class="guide"><b>How to read the counter</b><ol><li><b>Count the books:</b> how many studies tested it?</li><li><b>Look at the marks:</b> ✓ the study found an effect, ○ it didn\'t, ? unclear.</li><li><b>Look at the colours:</b> one colour means one research group; several colours mean others repeated it.</li><li><b>Choose the light</b> with the rules below.</li></ol></div>'}
+  const over='<div class="over"><b>The research in short.</b> '+s.tried+' <span class="src">Source: <a href="https://doi.org/10.1016/j.concog.2012.07.003" target="_blank" rel="noopener">Stumbrys et al. (2012)</a>, '+s.p+'.</span><details><summary>The original studies ('+s.orig.length+')</summary><ul>'+s.orig.map(d=>'<li>'+cite(d)+'</li>').join("")+'</ul></details></div>';
+  return over+keyHTML()+guide+sum+'<p style="margin:0 0 8px"><b>How strong is the evidence so far?</b></p><div class="pick">'+
+   '<button class="opt G" data-c="G" type="button"><b>Green</b><span>Supported in several studies: it worked in at least two, none found the opposite.</span></button>'+
+   '<button class="opt Y" data-c="Y" type="button"><b>Yellow</b><span>Promising, needs more studies: some success, but not repeated, or the studies disagree.</span></button>'+
+   '<button class="opt R" data-c="R" type="button"><b>Red</b><span>Not yet confirmed: tested, but no effect found so far. That doesn\'t mean it can\'t work.</span></button></div>'+
+   '<div class="row" style="margin-top:8px"><button class="btn" id="bye" type="button">Later</button></div>'}
+function cite(d){return d.u?'<a href="https://doi.org/'+d.u+'" target="_blank" rel="noopener">'+d.c+'</a>':d.c}
+function resultHTML(i){const s=STALLS[i],S=stallObjs[i],ok=S.label===s.c;
+  let h='<div class="say res '+(ok?'ok':'no')+'"><h3>'+(ok?'Same as the review: ':'The review said: ')+SHORT[s.c].toLowerCase()+', “'+NAME[s.c].toLowerCase()+'”.</h3><p style="margin:0">'+s.why+'</p></div>';
+  h+='<div class="rcard"><div class="rk">Research card</div>'+
+     '<p><b>What they tried.</b> '+s.tried+'</p><p><b>What they found.</b> '+s.found+'</p><p><b>What we still don\'t know.</b> '+s.unknown+'</p>'+
+     '<p class="src">Based on the summary in Stumbrys et al. (2012), '+s.p+'. We haven\'t read the original studies yet.</p>'+
+     '<details><summary>The original studies ('+s.orig.length+')</summary><ul>'+s.orig.map(d=>'<li>'+cite(d)+'</li>').join("")+'</ul></details>'+
+     (s.since.length?'<details><summary>Since 2012 ('+s.since.length+')</summary><ul>'+s.since.map(d=>'<li>'+cite(d)+'</li>').join("")+'</ul><p class="src" style="margin:4px 0 0">Newer studies, not yet read by us. More in the <a href="/halloffame/">Hall of Fame</a>.</p></details>':'')+
+     (s.game?'<p style="margin:8px 0 0"><a class="btn gold" href="'+s.game.u+'" style="text-decoration:none;display:inline-block">'+s.game.t+'</a></p>':'')+'</div>';
+  return h}
+function wire(){const b=$("show");if(b)b.onclick=()=>{showBooks(cur);$("stall").innerHTML=$("stall").innerHTML.replace(/<div class="row">[\s\S]*$/,'')+pickHTML();wire()};
+  const by=$("bye");if(by)by.onclick=closeStall;
+  const cp=$("copy");if(cp)cp.onclick=()=>{const t=document.querySelector("#stall .share code").textContent;
+    (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>{cp.textContent="Copied"},()=>{const r=document.createRange();r.selectNodeContents(document.querySelector("#stall .share code"));const sel=getSelection();sel.removeAllRanges();sel.addRange(r);cp.textContent="Selected: press Ctrl+C"})};
+  document.querySelectorAll("#stall [data-c]").forEach(x=>x.onclick=()=>{guided=false;label(x.dataset.c)});
+  (b||document.querySelector("#stall [data-c]")||by||{focus(){}}).focus()}
+function label(c){const s=STALLS[cur],S=stallObjs[cur];if(S.label)return;S.label=c;if(c===s.c)right++;
+  S.lamp.material.color.setHex(LAMP[s.c]);S.lamp.material.emissive.setHex(LAMP[s.c]);S.lampLight.color.setHex(LAMP[s.c]);
+  hud();openStall(cur)}
+function closeStall(){try{history.replaceState(null,"",location.pathname)}catch(e){}$("stall").hidden=true;$("hint").hidden=false;near=-2;cur=-1;
+  if(stallObjs.every(S=>S.label))finish()}
+function hud(){const d=stallObjs.filter(S=>S.label).length;$("done").textContent=d;$("right").textContent=right;
+  $("dots").innerHTML=STALLS.map((s,i)=>'<i class="'+(stallObjs[i].label?s.c:'')+'"></i>').join("")}
+function finish(){playing=false;ending=true;$("hint").hidden=true;$("talk").hidden=true;
+  setTimeout(()=>{$("sOk").textContent=right+"/15";$("sG").textContent=STALLS.filter(s=>s.c==="G").length;$("sOpen").textContent=STALLS.filter(s=>s.c!=="G").length;
+    $("nextTest").innerHTML=STALLS.filter(s=>s.c!=="G").map(s=>'<button class="btn" type="button" data-n="'+s.n+'">'+s.n+'</button>').join("");
+    document.querySelectorAll("#nextTest [data-n]").forEach(b=>b.onclick=()=>{document.querySelectorAll("#nextTest [data-n]").forEach(x=>x.classList.remove("gold"));b.classList.add("gold");
+      $("nextMsg").textContent="Good choice. To test "+b.dataset.n+" properly you'd need many people, many nights, and recordings good enough to trust. That's the question OpenLucid works on: reliable sleep data at home."});
+    $("endTitle").textContent=right===15?"All 15 stalls, all like the review":"All 15 stalls have a light";$("end").hidden=false},2600)}
+$("start").onclick=()=>{$("intro").hidden=true;$("hud").hidden=false;$("hint").hidden=false;playing=true;hud()};
+$("again").onclick=()=>location.reload();
+// deep link: /games/dream-market/#stall-mild opens the market at that stall
+(function(){const h=location.hash.slice(1);const i=STALLS.findIndex(x=>slug(x.n)===h);if(i<0)return;
+  $("intro").hidden=true;$("hud").hidden=false;playing=true;hud();const f=stallObjs[i].front;player.position.set(f.x,0,f.z);
+  camT.copy(stallObjs[i].g.position).multiplyScalar(.6).add(new THREE.Vector3(0,4,0));showBooks(i);openStall(i)})();
+// for automated tests only: put the player in front of a stall
+window.__dm={toStall:i=>{const f=stallObjs[i].front;player.position.set(f.x,0,f.z);target=null},open:i=>openStall(i)};
+})();
+</script>
+<script src="/games/games-nav.js" data-pos="top-left" defer></script>
+</body>
+</html>

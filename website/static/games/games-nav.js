@@ -5,7 +5,7 @@
   "use strict";
   var GAMES = [
     { url: "/games/is-this-a-dream/", name: "Is This a Dream?", line: "Check reality like a lucid dreamer", img: "/games/is-this-a-dream-preview.jpg" },
-    { url: "/games/evidence-lights/", name: "Green, Yellow or Red?", line: "Which lucid-dream tricks hold up?", img: "/games/evidence-lights-preview.jpg" },
+    { url: "/games/dream-market/", name: "The Dream Market", line: "How strong is the evidence for each trick?", img: "/games/dream-market-preview.jpg" },
     { url: "/games/the-last-night/", name: "The Last Night", line: "One night in a sleep lab, five acts", img: "/games/the-last-night-preview.jpg" },
     { url: "/games/brain-atlas/", name: "Brain Atlas", line: "Drive across a 3D brain", img: "/games/brain-atlas-preview.gif" }
   ];
@@ -17,6 +17,8 @@
     ".olg-btn{position:fixed;z-index:9999;display:flex;align-items:center;gap:8px;font:600 14px/1 -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;" +
     "color:#f2f3fa;background:rgba(12,17,36,.78);border:1px solid rgba(140,152,255,.45);border-radius:999px;padding:8px 14px 8px 8px;cursor:pointer;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);box-shadow:0 6px 20px rgba(0,0,0,.35)}" +
     ".olg-btn:hover{border-color:#8c98ff}.olg-btn:focus-visible{outline:3px solid #f0c468;outline-offset:2px}" +
+    ".olg-back{padding:8px 14px;text-decoration:none}.olg-top-left.olg-back{left:max(14px,env(safe-area-inset-left,0px))}.olg-top-left:not(.olg-back){left:calc(max(14px,env(safe-area-inset-left,0px)) + 104px)}" +
+    ".olg-top-center.olg-back{transform:translateX(calc(-50% - 120px))}.olg-top-center:not(.olg-back){transform:translateX(calc(-50% + 20px))}" +
     ".olg-btn img{width:22px;height:22px}.olg-btn .olg-c{color:#8c98ff;font-size:12px}" +
     ".olg-top-center{top:calc(env(safe-area-inset-top,0px) + 12px);left:50%;transform:translateX(-50%)}" +
     ".olg-top-left{top:calc(env(safe-area-inset-top,0px) + 12px);left:max(14px,env(safe-area-inset-left,0px))}" +
@@ -31,7 +33,7 @@
     ".olg-card img{display:block;width:100%;aspect-ratio:16/8;object-fit:cover;background:#0a0e1f}" +
     ".olg-card span{display:block;padding:8px 10px 10px}.olg-card b{display:block;font-size:14px}.olg-card i{font-style:normal;color:#a4a9c8;font-size:12.5px}" +
     ".olg-card.here{border-color:#f0c468}.olg-card.here b::after{content:' \\00b7 you are here';color:#f0c468;font-weight:500;font-size:12px}" +
-    "@media (max-width:640px){.olg-top-center{top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);left:auto;right:max(14px,env(safe-area-inset-right,0px));transform:none;padding:8px 10px 8px 8px}.olg-top-center .olg-t{display:none}}" +
+    "@media (max-width:640px){.olg-top-center{top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);left:auto;right:max(14px,env(safe-area-inset-right,0px));transform:none;padding:8px 10px 8px 8px}.olg-top-center .olg-t{display:none}.olg-top-center.olg-back{right:calc(max(14px,env(safe-area-inset-right,0px)) + 66px);transform:none}}" +
     "@media (max-width:420px){.olg-grid{grid-template-columns:minmax(0,1fr)}.olg-card img{aspect-ratio:16/6}}";
   var st = document.createElement("style"); st.textContent = css; document.head.appendChild(st);
 
@@ -60,6 +62,8 @@
   // keep key presses inside the menu from reaching the game
   panel.addEventListener("keydown", function (e) { if (e.key !== "Escape") e.stopPropagation(); });
 
-  function mount() { document.body.appendChild(btn); document.body.appendChild(panel); }
+  var back = document.createElement("a");
+  back.href = "/games/"; back.className = "olg-btn olg-back olg-" + pos; back.innerHTML = "← Games"; back.setAttribute("aria-label", "Back to all games");
+  function mount() { document.body.appendChild(back); document.body.appendChild(btn); document.body.appendChild(panel); }
   if (document.body) mount(); else document.addEventListener("DOMContentLoaded", mount);
 })();
