@@ -17,6 +17,12 @@ Drive a rover across an exploded 3D brain, reseat a drifting electrode, and read
 
 Night 14 of 14 in a sleep lab, in five acts. Walk around the lab as Alex, a study volunteer. Run the bio-calibration with Ines, the night technician, until one electrode goes dead. Learn the six signs of sleep from her, then take her chair and score the night yourself, page by page, until REM arrives and the 40 Hz stimulation goes on. The last act happens inside Alex's dream: notice you are dreaming, stay lucid, and send the eye signal the lab is waiting for. Ines and Alex are fictional; the lab and the scoring follow how real sleep studies work.
 
+### [Is This a Dream? →](/games/is-this-a-dream/) (prototype)
+
+[![Is This a Dream?: a low-poly bedroom at 03:12, with a crescent moon in the window and a gold glow around the clock and the sign](/games/is-this-a-dream-preview.jpg)](/games/is-this-a-dream/)
+
+Five nights, five places: some are dreams, some are real. Check reality the way lucid dreamers train it: look at a clock, a sign or your hands, look away, look again. When you're sure you're dreaming, send the left-right-left-right eye signal that sleep labs use to confirm a lucid dream. At the end, the game says what the research shows and what it doesn't, based on a 2012 review of 35 studies (Stumbrys et al.).
+
 ### Why these games work the way they do
 
 The trace-reading challenge above went through a real redesign before it taught anything worth teaching. [Designing a game that actually teaches something](/research/game-design-and-engagement/) is the discussion behind that: fast feedback loops, physical hands-on building, and what a 2003 cell-biology PhD found about the two.

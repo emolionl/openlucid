@@ -1,0 +1,472 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Is This a Dream?</title>
+<meta name="description" content="A small OpenLucid game: check reality like a lucid dreamer. Look, look away, look again. Prototype, not yet verified.">
+<link rel="icon" href="/favicon-32.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<style>
+/* Layout: full-screen low-poly room in OpenLucid's night palette; HUD on top, decision bar at the bottom, panels float in the middle.
+   Signature: the gold zigzag from the OpenLucid logo is the lucid signal (left-right-left-right). */
+:root{
+  --bg:#0c1124; --raised:#131a35; --card:#161d3c; --line:rgba(140,152,255,.22);
+  --text:#f2f3fa; --muted:#a4a9c8; --lav:#8c98ff; --gold:#f0c468; --good:#7dd3a8; --bad:#ff8a7a;
+  --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --display:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
+  color-scheme:dark;
+}
+*,*::before,*::after{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--text);font:16px/1.5 var(--font);overflow:hidden;touch-action:manipulation}
+[hidden]{display:none!important}
+#scene{position:fixed;inset:0;width:100%;height:100%;display:block}
+button{font:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+
+.top{position:fixed;top:calc(env(safe-area-inset-top,0px) + 12px);left:max(14px,env(safe-area-inset-left,0px));right:max(14px,env(safe-area-inset-right,0px));
+  display:flex;justify-content:space-between;align-items:flex-start;gap:12px;pointer-events:none;z-index:5}
+.brand{display:flex;align-items:center;gap:10px;pointer-events:auto;color:var(--text);text-decoration:none;background:rgba(12,17,36,.6);
+  border:1px solid var(--line);border-radius:999px;padding:5px 14px 5px 6px;backdrop-filter:blur(8px)}
+.brand img{width:28px;height:28px}
+.brand b{font-family:var(--display);font-weight:700;letter-spacing:-.01em}
+.brand b span{color:var(--lav)}
+.brand small{color:var(--muted);font-size:.78rem;display:block;line-height:1.1}
+.status{text-align:right;font-family:var(--mono);font-size:.82rem;color:var(--muted);background:rgba(12,17,36,.6);border:1px solid var(--line);
+  border-radius:14px;padding:6px 12px;pointer-events:auto}
+.status b{color:var(--text);font-weight:600}
+.status .place{color:var(--lav)}
+
+.hint{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 92px);z-index:4;
+  font-size:.9rem;color:var(--muted);background:rgba(12,17,36,.7);border:1px solid var(--line);padding:6px 14px;border-radius:999px;white-space:nowrap;max-width:calc(100vw - 32px);overflow:hidden;text-overflow:ellipsis}
+
+.bar{position:fixed;left:0;right:0;bottom:0;z-index:5;padding:12px max(14px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 14px) max(14px,env(safe-area-inset-left,0px));
+  display:flex;justify-content:center;gap:10px;flex-wrap:wrap;background:linear-gradient(to top,rgba(12,17,36,.92),rgba(12,17,36,0))}
+.btn{border:1px solid var(--line);background:var(--card);color:var(--text);padding:11px 18px;border-radius:999px;font-weight:600}
+.btn:hover{border-color:var(--lav)}
+.btn.awake{border-color:rgba(125,211,168,.5)}
+.btn.dream{background:var(--lav);color:#0c1124;border-color:var(--lav)}
+.btn.gold{background:var(--gold);color:#0c1124;border-color:var(--gold)}
+.btn.ghost{background:transparent}
+
+.panel{position:fixed;z-index:10;left:50%;top:50%;transform:translate(-50%,-50%);width:min(560px,calc(100vw - 28px));max-height:calc(100dvh - 40px);overflow:auto;
+  background:rgba(19,26,53,.96);border:1px solid var(--line);border-radius:22px;padding:22px 22px 20px;box-shadow:0 20px 60px rgba(0,0,0,.45)}
+.panel h1{font-family:var(--display);font-size:clamp(1.7rem,6vw,2.4rem);line-height:1.05;margin:0 0 8px;letter-spacing:-.02em;text-wrap:balance}
+.panel h1 span{color:var(--lav)}
+.panel h2{font-family:var(--display);font-size:1.3rem;margin:0 0 6px;text-wrap:balance}
+.panel p{margin:0 0 12px;color:var(--text)}
+.panel .muted{color:var(--muted);font-size:.9rem}
+.panel .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.panel ol{margin:0 0 12px;padding-left:1.3em}
+.panel li{margin:0 0 6px}
+.kicker{font-family:var(--mono);font-size:.76rem;color:var(--gold);letter-spacing:.08em;text-transform:uppercase;margin-bottom:6px}
+.tag{display:inline-block;font-family:var(--mono);font-size:.72rem;border:1px solid var(--line);border-radius:999px;padding:2px 9px;color:var(--muted);margin:0 6px 6px 0}
+.tag.green{color:var(--good);border-color:rgba(125,211,168,.45)}
+.tag.yellow{color:var(--gold);border-color:rgba(240,196,104,.45)}
+
+/* close-up of an object */
+.close{display:grid;place-items:center;min-height:150px;margin:6px 0 14px;border-radius:16px;background:#0a0e1f;border:1px solid var(--line);padding:16px;text-align:center}
+.clockface{font-family:var(--mono);font-weight:600;font-size:clamp(2.6rem,12vw,4rem);color:var(--gold);letter-spacing:.04em;text-shadow:0 0 18px rgba(240,196,104,.35)}
+.poster{font-family:var(--mono);font-size:clamp(1rem,4.6vw,1.35rem);line-height:1.5;color:var(--text);border:2px solid var(--lav);border-radius:10px;padding:12px 16px;background:#141b3d}
+.away{color:var(--muted);font-style:italic}
+.changed{animation:pulse .6s ease 2}
+@keyframes pulse{50%{filter:brightness(1.6)}}
+.log{font-size:.88rem;color:var(--muted);border-top:1px solid var(--line);padding-top:10px;margin-top:4px}
+.log b{color:var(--text)}
+
+.feedback.good h2{color:var(--good)} .feedback.bad h2{color:var(--bad)}
+
+/* signal */
+#eog{width:100%;height:150px;display:block;border-radius:14px;background:#0a0e1f;border:1px solid var(--line);margin:6px 0 12px}
+.keys{display:flex;gap:10px;justify-content:center}
+.keys .btn{min-width:90px;font-family:var(--mono)}
+.seq{font-family:var(--mono);text-align:center;color:var(--muted);margin:0 0 8px;letter-spacing:.2em}
+.seq b{color:var(--gold)}
+
+.score{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0 14px}
+.score div{background:#0a0e1f;border:1px solid var(--line);border-radius:12px;padding:10px;text-align:center}
+.score b{display:block;font-family:var(--mono);font-size:1.4rem;color:var(--gold);font-variant-numeric:tabular-nums}
+.score span{font-size:.78rem;color:var(--muted)}
+.real{border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:#0f1530;margin:8px 0}
+.real h3{margin:0 0 6px;font-size:1rem}
+.real p{font-size:.92rem;margin:0 0 8px}
+.src{font-size:.8rem;color:var(--muted)}
+a{color:var(--lav)}
+@media (prefers-reduced-motion:reduce){.changed{animation:none}}
+</style>
+</head>
+<body>
+<canvas id="scene" aria-label="A low-poly room at night"></canvas>
+
+<div class="top">
+  <a class="brand" href="/games/" title="Back to OpenLucid games"><img src="/logo-mark-96.png" alt=""><div><b>Open<span>Lucid</span></b><small>games</small></div></a>
+  <div class="status" id="status" hidden><span class="place" id="place"></span><br>Night <b id="nightNo">1</b> of <b id="nightTot">5</b> · checks <b id="checks">0</b></div>
+</div>
+
+<div class="hint" id="hint" hidden>Tap an object to check it. Or look at your hands.</div>
+
+<div class="bar" id="bar" hidden>
+  <button class="btn ghost" id="handsBtn" type="button">✋ Look at your hands</button>
+  <button class="btn awake" id="awakeBtn" type="button">I'm awake</button>
+  <button class="btn dream" id="dreamBtn" type="button">I'm dreaming</button>
+</div>
+
+<!-- intro -->
+<section class="panel" id="intro">
+  <div class="kicker">OpenLucid · prototype</div>
+  <h1>Is This a <span>Dream?</span></h1>
+  <p>In a dream, almost everything feels normal. That's why you don't notice it. Lucid dreamers train one habit while awake: stop, check, and ask <i>am I dreaming right now?</i></p>
+  <p>You'll wake up in five places. Some are dreams, some are real. Check things the way lucid dreamers do:</p>
+  <ol>
+    <li><b>Look</b> at something: a clock, a sign, a light switch.</li>
+    <li><b>Look away</b>, then <b>look again</b>. In dreams, things often don't stay the same.</li>
+    <li>Decide: <b>awake</b> or <b>dreaming</b>. If you're dreaming, send the signal the sleep lab is waiting for.</li>
+  </ol>
+  <p class="muted">Not every room is a dream. Calling a real room a dream counts as a mistake, just like missing a dream.</p>
+  <div class="row"><button class="btn gold" id="startBtn" type="button">Start the first night</button></div>
+  <p class="muted" style="margin-top:12px">Prototype · Not yet verified. The places and people are fictional; what's real is explained at the end.</p>
+</section>
+
+<!-- close-up -->
+<section class="panel" id="inspect" hidden aria-live="polite">
+  <div class="kicker" id="inKick">Check</div>
+  <h2 id="inTitle"></h2>
+  <div class="close" id="inView"></div>
+  <p class="muted" id="inNote"></p>
+  <div class="row">
+    <button class="btn" id="inAway" type="button">Look away</button>
+    <button class="btn gold" id="inAgain" type="button" hidden>Look again</button>
+    <button class="btn ghost" id="inClose" type="button">Back to the room</button>
+  </div>
+</section>
+
+<!-- feedback -->
+<section class="panel feedback" id="feedback" hidden aria-live="polite">
+  <div class="kicker" id="fbKick"></div>
+  <h2 id="fbTitle"></h2>
+  <p id="fbText"></p>
+  <p class="muted" id="fbTip"></p>
+  <div class="row"><button class="btn gold" id="fbNext" type="button">Next</button></div>
+</section>
+
+<!-- signal -->
+<section class="panel" id="signal" hidden>
+  <div class="kicker">You're lucid</div>
+  <h2>Send the signal: left, right, left, right</h2>
+  <p class="muted">Your body is still asleep, but your eyes can move. The lab sees eye movements on the EOG trace. Move your eyes with the buttons or the ← → keys.</p>
+  <canvas id="eog" aria-label="Eye-movement trace"></canvas>
+  <p class="seq" id="seq">L R L R</p>
+  <div class="keys"><button class="btn" id="kL" type="button">← left</button><button class="btn" id="kR" type="button">right →</button></div>
+</section>
+
+<!-- end -->
+<section class="panel" id="end" hidden>
+  <div class="kicker">Morning</div>
+  <h2 id="endTitle">Five nights checked</h2>
+  <div class="score"><div><b id="sRight">0</b><span>right calls</span></div><div><b id="sLucid">0</b><span>signals sent</span></div><div><b id="sChecks">0</b><span>checks made</span></div></div>
+  <div class="real">
+    <h3>What's real</h3>
+    <p><span class="tag green">reviewed: green</span> <b>Reality testing</b> means asking yourself during the day whether you're dreaming and looking for things that don't fit. In a 2012 review of 35 studies it was one of the techniques with success in several studies (Stumbrys et al., p. 1467 and Table 3, p. 1471). One study found no effect.</p>
+    <p><span class="tag yellow">limits</span> The same review found that <b>no technique reliably causes lucid dreams</b>, and the studies were of low methodological quality (p. 1456, p. 1466). Green in their table doesn't take study quality into account (p. 1471).</p>
+    <p><span class="tag">reported by dreamers</span> The specific checks in this game (text and clocks that change, light switches that don't work, odd hands) come from what lucid dreamers report. The review doesn't test them one by one.</p>
+    <p><span class="tag green">lab-verified</span> The left-right-left-right eye signal is how sleep labs confirm a lucid dream: the body is paralysed in REM sleep, but the eyes can move, and the movements show on the EOG (p. 1457).</p>
+    <p class="src">Source: Stumbrys T, Erlacher D, Schädlich M, Schredl M (2012). Induction of lucid dreams: A systematic review of evidence. Consciousness and Cognition 21: 1456–1475. <a href="https://doi.org/10.1016/j.concog.2012.07.003" target="_blank" rel="noopener">doi.org/10.1016/j.concog.2012.07.003</a></p>
+  </div>
+  <p class="muted">The real practice happens in your day, not in this game: check a few times a day, when something feels odd. Prototype · Not yet verified.</p>
+  <div class="row"><button class="btn gold" id="againBtn" type="button">Play again</button><a class="btn ghost" href="/games/" style="text-decoration:none">More OpenLucid games</a></div>
+</section>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function(){
+"use strict";
+const $=id=>document.getElementById(id);
+const C={bg:0x0c1124, floor:0x1b2250, wall:0x262f63, wall2:0x202857, lav:0x8c98ff, lavDeep:0x5f6bd6, lavSoft:0xb8c0ff, gold:0xf0c468, wood:0x3a3f74, text:0xf2f3fa, white:0xe9ecff};
+
+/* ---------- nights ---------- */
+// Each object: kind, label, where it stands, what it shows first, and (in a dream) what it shows when you look again.
+const NIGHTS=[
+ {place:"Your bedroom", dream:true, room:"bedroom",
+  objs:{clock:{show:"03:12", again:"08:61"}, poster:{show:"SLEEP WELL", again:"SLEEP WELL"}, lamp:{works:true}, window:{moons:1}, hands:5},
+  sign:"The clock said 03:12, and when you looked again it said 08:61. Clocks in dreams rarely stay the same, and 61 minutes doesn't exist.",
+  tip:"One changed thing is enough. In a dream, you don't need proof everywhere."},
+ {place:"Classroom B2.14", dream:false, room:"classroom",
+  objs:{clock:{show:"10:45", again:"10:45"}, poster:{show:"PYTHON 101\nfor x in range(3):\n    print(x)", again:"PYTHON 101\nfor x in range(3):\n    print(x)"}, lamp:{works:true}, window:{moons:0}, hands:5},
+  sign:"Nothing changed. The clock stayed 10:45, the code on the board stayed the same, the lights worked.",
+  tip:"In waking life a check comes out normal. That's the answer, too: you're awake, carry on."},
+ {place:"Sleep lab, room 2", dream:true, room:"lab",
+  objs:{clock:{show:"23:55", again:"23:55"}, poster:{show:"QUIET PLEASE\nSLEEP STUDY IN PROGRESS", again:"QUIET PLEAS3\nSLEEP STUDY IN PRQGRES"}, lamp:{works:false}, window:{moons:1}, hands:5},
+  sign:"The sign on the wall changed its letters when you read it again, and the light switch did nothing.",
+  tip:"Text is one of the checks dreamers report most: read it, look away, read it again."},
+ {place:"Your bedroom", dream:false, room:"bedroom",
+  objs:{clock:{show:"06:58", again:"06:59"}, poster:{show:"SLEEP WELL", again:"SLEEP WELL"}, lamp:{works:true}, window:{moons:1}, hands:5},
+  sign:"The clock went from 06:58 to 06:59. A minute passing is normal. Everything else stayed the same.",
+  tip:"Small, logical changes happen when you're awake. Dream changes usually don't make sense."},
+ {place:"Sleep lab, room 2", dream:true, room:"lab",
+  objs:{clock:{show:"04:20", again:"04:20"}, poster:{show:"QUIET PLEASE\nSLEEP STUDY IN PROGRESS", again:"QUIET PLEASE\nSLEEP STUDY IN PROGRESS"}, lamp:{works:true}, window:{moons:2}, hands:6},
+  sign:"There were two moons outside the window, and your hand had six fingers.",
+  tip:"Sometimes the room itself looks normal. Check yourself, too: dreamers often report odd hands."}
+];
+
+/* ---------- three.js scene ---------- */
+const canvas=$("scene");
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true});
+renderer.setPixelRatio(Math.min(2,window.devicePixelRatio||1));
+renderer.shadowMap.enabled=true;
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(C.bg);
+scene.fog=new THREE.Fog(C.bg,18,40);
+const camera=new THREE.PerspectiveCamera(42,1,0.1,100);
+const hemi=new THREE.HemisphereLight(0x9aa6ff,0x0c1124,0.55); scene.add(hemi);
+const moonLight=new THREE.DirectionalLight(0xb8c0ff,0.55); moonLight.position.set(-6,10,4); moonLight.castShadow=true;
+moonLight.shadow.mapSize.set(1024,1024); scene.add(moonLight);
+const lampLight=new THREE.PointLight(0xffd59a,1.2,9,2); scene.add(lampLight);
+
+let room=new THREE.Group(); scene.add(room);
+let pickables=[];
+
+const M=(c,o={})=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.85,metalness:0,flatShading:true},o));
+function box(w,h,d,color,x,y,z,opt){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),M(color,opt));m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;room.add(m);return m}
+/* glow: a soft gold halo behind things you can check, pulsing so new players see where to tap */
+let glows=[];
+const glowTex=(()=>{const c=document.createElement("canvas");c.width=c.height=128;const g=c.getContext("2d");
+  const r=g.createRadialGradient(64,64,6,64,64,62);r.addColorStop(0,"rgba(240,196,104,0.95)");r.addColorStop(.45,"rgba(240,196,104,0.35)");r.addColorStop(1,"rgba(240,196,104,0)");
+  g.fillStyle=r;g.fillRect(0,0,128,128);return new THREE.CanvasTexture(c)})();
+function addGlow(kind,x,y,z,sx,sy){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,opacity:0,depthTest:false}));s.renderOrder=5;
+  s.position.set(x,y,z);s.scale.set(sx,sy,1);s.userData.kind=kind;s.userData.base=[sx,sy];room.add(s);glows.push(s);return s}
+let checkedKinds=new Set(), lastCheckAt=0, nightIdx=0;
+function texCanvas(w,h,draw){const c=document.createElement("canvas");c.width=w;c.height=h;draw(c.getContext("2d"),w,h);const t=new THREE.CanvasTexture(c);t.anisotropy=4;return t}
+function label(obj,kind){obj.userData.kind=kind;pickables.push(obj);return obj}
+
+function clockTex(txt){return texCanvas(256,128,(g,w,h)=>{g.fillStyle="#0a0e1f";g.fillRect(0,0,w,h);g.fillStyle="#f0c468";g.font="600 72px IBM Plex Mono, monospace";g.textAlign="center";g.textBaseline="middle";g.fillText(txt,w/2,h/2+4)})}
+function posterTex(txt){return texCanvas(256,320,(g,w,h)=>{g.fillStyle="#141b3d";g.fillRect(0,0,w,h);g.strokeStyle="#8c98ff";g.lineWidth=10;g.strokeRect(8,8,w-16,h-16);
+  g.fillStyle="#f2f3fa";g.font="600 26px IBM Plex Mono, monospace";g.textAlign="center";const lines=txt.split("\n");lines.forEach((l,i)=>g.fillText(l.trim().slice(0,14),w/2,h/2+(i-(lines.length-1)/2)*36))})}
+
+function moon(x,y,z,s){const g=new THREE.Group();
+  const a=new THREE.Mesh(new THREE.CircleGeometry(s,32),new THREE.MeshBasicMaterial({color:C.lav}));
+  const b=new THREE.Mesh(new THREE.CircleGeometry(s*.8,32),new THREE.MeshBasicMaterial({color:0x111a3e}));b.position.set(s*.38,s*.12,.01);
+  g.add(a,b);g.position.set(x,y,z);return g}
+
+function buildRoom(n){
+  scene.remove(room); room=new THREE.Group(); scene.add(room); pickables=[]; glows=[];
+  const o=n.objs;
+  // floor and two walls (cutaway, like a diorama)
+  box(12,.3,10,C.floor,0,-.15,0);
+  box(12,6,.3,C.wall,0,3,-5);
+  box(.3,6,10,C.wall2,-6,3,0);
+  // window with night sky and moon(s)
+  const sky=box(3.2,2.2,.1,0x111a3e,1.6,3.6,-4.8,{emissive:0x0d1433,emissiveIntensity:.6});
+  box(3.5,.18,.25,C.wood,1.6,2.45,-4.75); box(3.5,.18,.25,C.wood,1.6,4.75,-4.75); box(.18,2.4,.25,C.wood,-.05,3.6,-4.75); box(.18,2.4,.25,C.wood,3.25,3.6,-4.75); box(.12,2.2,.2,C.wood,1.6,3.6,-4.72);
+  const winGroup=new THREE.Group(); winGroup.userData.kind="window";
+  for(let i=0;i<o.window.moons;i++) winGroup.add(moon(1.0+i*1.1,4.0-i*.35,-4.68,.42));
+  // stars
+  for(let i=0;i<14;i++){const s=new THREE.Mesh(new THREE.CircleGeometry(.03,6),new THREE.MeshBasicMaterial({color:C.lavSoft}));s.position.set(.1+Math.random()*3,2.6+Math.random()*2,-4.69);winGroup.add(s)}
+  room.add(winGroup); label(sky,"window");
+
+  // clock on the wall
+  const clock=box(1.5,.75,.18,0x0a0e1f,-3.4,4.1,-4.78);
+  const face=new THREE.Mesh(new THREE.PlaneGeometry(1.36,.66),new THREE.MeshBasicMaterial({map:clockTex(o.clock.show)}));face.position.set(-3.4,4.1,-4.68);room.add(face);
+  label(clock,"clock");label(face,"clock");
+  // poster or board
+  const pw=n.room==="classroom"?3.2:1.4, ph=n.room==="classroom"?1.9:1.75;
+  const ptex=posterTex(o.poster.show);
+  const poster=new THREE.Mesh(new THREE.PlaneGeometry(pw,ph),new THREE.MeshBasicMaterial({map:ptex}));
+  poster.rotation.y=Math.PI/2; poster.position.set(-5.83,3.2,n.room==="classroom"?-.6:-1.8); room.add(poster); label(poster,"poster");
+  // light switch
+  const sw=box(.08,.42,.3,C.white,-5.82,2.0,1.6); label(sw,"lamp");
+  // halos behind the things you can check
+  addGlow("clock",-3.4,4.1,-4.5,2.6,1.6);
+  addGlow("window",1.6,3.6,-4.5,4.6,3.4);
+  addGlow("poster",-5.6,3.2,n.room==="classroom"?-.6:-1.8,pw+1.4,ph+1.2);
+  addGlow("lamp",-5.6,2.0,1.6,1.1,1.1);
+
+  if(n.room==="bedroom"){
+    box(3.2,.5,5.2,C.wood,2.8,.4,-1.6); box(3,.35,5,C.lavDeep,2.8,.8,-1.6); box(3,.3,1.6,C.lavSoft,2.8,1.05,-3.3); box(3.2,1.6,.25,C.wood,2.8,1.3,-4.2);
+    box(1.0,.9,1.0,C.wood,.6,.45,-3.7); const lamp=box(.45,.6,.45,C.gold,.6,1.25,-3.7,{emissive:C.gold,emissiveIntensity:.35}); label(lamp,"lamp");
+    lampLight.position.set(.6,2.2,-3.4);
+    box(1.6,1.1,.9,C.wood,-3.6,.55,2.6);
+  } else if(n.room==="classroom"){
+    for(let r=0;r<2;r++)for(let c=0;c<3;c++){box(1.5,.12,.9,C.wood,-2.2+c*2.3,1.0,.4+r*2.2);box(.12,1,.12,C.wood,-2.85+c*2.3,.5,.05+r*2.2);box(.12,1,.12,C.wood,-1.55+c*2.3,.5,.75+r*2.2);box(.8,.6,.8,C.lavDeep,-2.2+c*2.3,.55,1.15+r*2.2)}
+    box(2.2,1.0,1.0,C.lavDeep,3.6,.5,-3.2); const lamp=box(.5,.12,.5,C.gold,0,5.8,0,{emissive:C.gold,emissiveIntensity:.4}); label(lamp,"lamp");
+    lampLight.position.set(0,5.2,0);
+  } else {
+    box(2.6,.5,4.6,C.wood,2.8,.4,-1.8); box(2.4,.3,4.4,C.lavSoft,2.8,.75,-1.8); box(2.6,1.4,.25,C.wood,2.8,1.2,-4.15);
+    const head=box(.6,.35,.4,0x0a0e1f,.9,1.5,-4.3,{emissive:C.lav,emissiveIntensity:.25}); // headbox
+    for(let i=0;i<5;i++){const led=new THREE.Mesh(new THREE.BoxGeometry(.06,.06,.02),new THREE.MeshBasicMaterial({color:i%2?C.gold:C.lav}));led.position.set(.7+i*.1,1.55,-4.09);room.add(led)}
+    box(1.8,1.0,.8,C.wood,-3.4,.5,2.4); box(1.2,.8,.12,0x0a0e1f,-3.4,1.45,2.2,{emissive:0x1d2a66,emissiveIntensity:.6});
+    const lamp=box(.4,.55,.4,C.gold,.9,1.0,-1.2,{emissive:C.gold,emissiveIntensity:.3}); label(lamp,"lamp");
+    lampLight.position.set(.9,2.2,-1.0);
+  }
+  lampOn=true; setLamp(true);
+}
+
+let lampOn=true;
+function setLamp(on){lampOn=on; lampLight.intensity=on?1.2:0; hemi.intensity=on?.55:.32}
+
+function resize(){const w=window.innerWidth,h=window.innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;
+  const narrow=w/h<0.9; camera.fov=narrow?60:42; camera.updateProjectionMatrix()}
+window.addEventListener("resize",resize);resize();
+
+let t0=performance.now();
+function loop(t){const s=(t-t0)/1000;
+  const r=window.innerWidth/window.innerHeight<0.9?17:14.5;
+  camera.position.set(Math.sin(.4+Math.sin(s*.08)*.12)*r,8.2+Math.sin(s*.3)*.15,Math.cos(.4+Math.sin(s*.08)*.12)*r);
+  camera.lookAt(0,1.6,-1.2);
+  // first two nights: everything checkable pulses until you've checked it; later: only after 10 s without a check
+  const idle=playing&&(performance.now()-lastCheckAt>10000);
+  const pulse=.5+.5*Math.sin(s*3.2);
+  glows.forEach(gl=>{const on=playing&&!checkedKinds.has(gl.userData.kind)&&(nightIdx<2||idle);
+    const targetOp=on?(.35+.65*pulse):0; gl.material.opacity+=(targetOp-gl.material.opacity)*.12;
+    const k=1.1+.15*pulse; gl.scale.set(gl.userData.base[0]*k,gl.userData.base[1]*k,1)});
+  renderer.render(scene,camera);requestAnimationFrame(loop)}
+requestAnimationFrame(loop);
+
+/* ---------- picking ---------- */
+const ray=new THREE.Raycaster(), ptr=new THREE.Vector2();
+canvas.addEventListener("pointerdown",e=>{
+  if(!playing||!$("inspect").hidden||!$("feedback").hidden) return;
+  ptr.x=e.clientX/window.innerWidth*2-1; ptr.y=-(e.clientY/window.innerHeight)*2+1;
+  ray.setFromCamera(ptr,camera); const hit=ray.intersectObjects(pickables,false)[0];
+  if(hit) openCheck(hit.object.userData.kind);
+});
+canvas.addEventListener("pointermove",e=>{
+  if(e.pointerType!=="mouse") return;
+  ptr.x=e.clientX/window.innerWidth*2-1; ptr.y=-(e.clientY/window.innerHeight)*2+1; ray.setFromCamera(ptr,camera);
+  canvas.style.cursor=(playing&&ray.intersectObjects(pickables,false).length)?"pointer":"default";
+});
+
+/* ---------- game state ---------- */
+let order=[0,1,2,3,4], idx=0, playing=false, stats={right:0,lucid:0,checks:0}, nightChecks=0;
+const show=(id,on)=>{$(id).hidden=!on};
+
+function startNight(){
+  const n=NIGHTS[order[idx]]; buildRoom(n); nightIdx=idx; checkedKinds=new Set(); lastCheckAt=performance.now();
+  $("place").textContent=n.place; $("nightNo").textContent=idx+1; $("nightTot").textContent=order.length; nightChecks=0; $("checks").textContent=stats.checks;
+  show("status",true); show("bar",true); show("hint",true); playing=true;
+}
+
+/* close-up checks */
+let cur=null, stage=0;
+const TITLES={clock:"The clock",poster:"The sign on the wall",lamp:"The light switch",window:"The window",hands:"Your hands"};
+function openCheck(kind){
+  const n=NIGHTS[order[idx]], o=n.objs; cur=kind; stage=0; checkedKinds.add(kind); lastCheckAt=performance.now();
+  $("inKick").textContent="Check · step 1: look"; $("inTitle").textContent=TITLES[kind];
+  show("inAgain",false); show("inAway",true); $("inAway").textContent="Look away";
+  $("inNote").textContent="";
+  if(kind==="lamp"){ $("inKick").textContent="Check"; $("inView").innerHTML='<div class="poster">'+(lampOn?"The light is on.":"The light is off.")+'</div>';
+    $("inAway").textContent="Flip the switch"; $("inNote").textContent="In waking life, a switch does what you expect."}
+  else if(kind==="window"){ $("inKick").textContent="Look outside"; $("inView").innerHTML=moonsHTML(o.window.moons);
+    show("inAway",false); $("inNote").textContent=o.window.moons===0?"Cloudy tonight, no moon to see.":"Look carefully at what's out there."; countCheck()}
+  else if(kind==="hands"){ $("inView").innerHTML=handSVG(5); $("inNote").textContent="Count your fingers. Then look away and look again."}
+  else render1(kind,o[kind].show);
+  show("inspect",true); show("hint",false);
+}
+function render1(kind,txt){ $("inView").innerHTML= kind==="clock" ? '<div class="clockface">'+txt+'</div>' : '<div class="poster">'+esc(txt).replace(/\n/g,"<br>")+'</div>' }
+function esc(s){return s.replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]))}
+function moonsHTML(k){let s='<svg viewBox="0 0 220 120" width="220" height="120" aria-label="'+k+' moon(s)"><rect width="220" height="120" rx="10" fill="#111a3e"/>';
+  for(let i=0;i<14;i++)s+='<circle cx="'+(10+((i*53)%200))+'" cy="'+(10+((i*37)%100))+'" r="1.4" fill="#b8c0ff"/>';
+  for(let i=0;i<k;i++){const x=70+i*70,y=55-i*8;s+='<circle cx="'+x+'" cy="'+y+'" r="26" fill="#8c98ff"/><circle cx="'+(x+11)+'" cy="'+(y-3)+'" r="21" fill="#111a3e"/>'}
+  return s+'</svg>'}
+/* An open right hand, palm towards you: fingers fan out from the palm, the thumb sits low on the left.
+   f = total digits including the thumb (5 normally, 6 in a dream). */
+function handSVG(f){
+  const n=f-1;                                   // long fingers; thumb is extra
+  // right hand, palm towards you: index next to the thumb (left), pinky on the right
+  const lens=n===4?[80,90,84,64]:[78,88,90,82,62];
+  const W=n>4?17:20, cx=124, top=112, spread=n>4?84:72;
+  let g='';
+  for(let i=0;i<n;i++){                          // fingers, drawn behind the palm
+    const t=n===1?.5:i/(n-1), x=cx-spread/2+t*spread, ang=(t-.5)*(n>4?22:18), L=lens[i];
+    g+='<g transform="rotate('+ang.toFixed(1)+' '+x.toFixed(1)+' '+(top+20)+')">'+
+       '<rect x="'+(x-W/2).toFixed(1)+'" y="'+(top+22-L).toFixed(1)+'" width="'+W+'" height="'+(L+14)+'" rx="'+(W/2)+'"/>'+
+       '<path d="M'+(x-W/2+4).toFixed(1)+' '+(top+22-L*.42).toFixed(1)+' h'+(W-8)+'" class="crease"/>'+
+       '<path d="M'+(x-W/2+4).toFixed(1)+' '+(top+22-L*.72).toFixed(1)+' h'+(W-8)+'" class="crease"/></g>';
+  }
+  const L=cx-spread/2-12, R=cx+spread/2+10, T=top+8, B=top+112;
+  // thumb, behind the palm, angled out to the lower left
+  g+='<g transform="rotate(-36 '+(L+8)+' '+(T+92)+')"><rect x="'+(L-6)+'" y="'+(T+22)+'" width="24" height="76" rx="12"/><path d="M'+(L-1)+' '+(T+46)+' h14" class="crease"/></g>';
+  // palm: broad at the knuckles, slightly narrower at the wrist; drawn on top so finger bases disappear
+  g+='<path d="M'+L+' '+T+' C'+L+' '+(T+58)+' '+(L+6)+' '+(B-4)+' '+cx+' '+B+' C'+(R-6)+' '+(B-4)+' '+R+' '+(T+58)+' '+R+' '+T+' Q'+cx+' '+(T-10)+' '+L+' '+T+' Z"/>';
+  g+='<path d="M'+(L+14)+' '+(T+30)+' q '+(spread*.45)+' -8 '+(spread*.9)+' 4" class="crease"/><path d="M'+(L+18)+' '+(T+58)+' q 22 14 50 -4" class="crease"/>';
+  g+='<rect x="'+(cx-30)+'" y="'+(B-6)+'" width="60" height="34" rx="10"/>';   // wrist
+  return '<svg viewBox="0 0 250 270" width="210" height="227" aria-label="An open hand with '+f+' digits">'+
+    '<style>.h{fill:#c6cdff;stroke:#5f6bd6;stroke-width:3;stroke-linejoin:round}.h .crease{fill:none;stroke:#8c98ff;stroke-width:2;stroke-linecap:round;opacity:.7}</style>'+
+    '<g class="h">'+g+'</g></svg>';
+}
+function countCheck(){stats.checks++;nightChecks++;$("checks").textContent=stats.checks}
+
+$("inAway").onclick=()=>{
+  const n=NIGHTS[order[idx]],o=n.objs;
+  if(cur==="lamp"){ const before=lampOn; if(o.lamp.works){setLamp(!lampOn);} countCheck();
+    $("inView").innerHTML='<div class="poster changed">'+(o.lamp.works?(lampOn?"Click. The light comes on.":"Click. The light goes off."):"Click. Nothing happens. The light stays "+(before?"on":"off")+".")+'</div>';
+    $("inKick").textContent="Check done"; show("inAway",false); $("inNote").textContent="Decide when you're ready, or check something else."; return }
+  stage=1; $("inKick").textContent="Check · step 2: look away"; $("inView").innerHTML='<p class="away">You look away for a moment…</p>';
+  show("inAway",false); show("inAgain",true); $("inAgain").focus();
+};
+$("inAgain").onclick=()=>{
+  const n=NIGHTS[order[idx]],o=n.objs; countCheck(); $("inKick").textContent="Check · step 3: look again"; show("inAgain",false);
+  if(cur==="hands"){ $("inView").innerHTML=handSVG(o.hands); if(o.hands!==5) $("inView").firstChild.classList.add("changed") }
+  else { const a=o[cur].again; render1(cur,a); if(a!==o[cur].show) $("inView").firstChild.classList.add("changed") }
+  $("inNote").textContent="Same as before, or not? Decide when you're ready, or check something else.";
+};
+$("inClose").onclick=()=>{show("inspect",false);show("hint",true)};
+$("handsBtn").onclick=()=>openCheck("hands");
+
+/* decisions */
+function decide(saidDream){
+  if(!playing) return; const n=NIGHTS[order[idx]]; playing=false; show("inspect",false); show("hint",false); show("bar",false);
+  const right=saidDream===n.dream;
+  if(right) stats.right++;
+  if(right&&n.dream){ startSignal(n); return }
+  const fb=$("feedback"); fb.classList.toggle("good",right); fb.classList.toggle("bad",!right);
+  $("fbKick").textContent=n.dream?"It was a dream":"It was real";
+  $("fbTitle").textContent= right ? "Right: you're awake." : (n.dream ? "You missed it: this was a dream." : "Not a dream: this was waking life.");
+  $("fbText").textContent=n.sign + (nightChecks===0?" You didn't check anything this time, so you were guessing.":"");
+  $("fbTip").textContent=n.tip; show("feedback",true); $("fbNext").focus();
+}
+$("awakeBtn").onclick=()=>decide(false); $("dreamBtn").onclick=()=>decide(true);
+$("fbNext").onclick=()=>{show("feedback",false); next()};
+function next(){ idx++; if(idx<order.length) startNight(); else finish() }
+
+/* signal: draw an EOG-like trace; L and R make square steps, like the logo's zigzag */
+let seq=[], trace=[], sigNight=null, sigTimer=null;
+const want=["L","R","L","R"];
+function startSignal(n){ sigNight=n; seq=[]; trace=[]; drawSeq(); show("signal",true); $("kL").focus();
+  clearInterval(sigTimer); sigTimer=setInterval(()=>{trace.push(level());if(trace.length>240)trace.shift();drawEOG()},30) }
+let target=0, lvl=0;
+function level(){ lvl+=(target-lvl)*.35; return lvl+(Math.random()-.5)*.06 }
+function eye(d){ if($("signal").hidden) return; const want_=want[seq.length];
+  if(d!==want_){ seq=[]; target=0; drawSeq(true); return }
+  seq.push(d); target=d==="L"?-1:1; drawSeq();
+  if(seq.length===4){ setTimeout(()=>{target=0},250); setTimeout(signalDone,900) } }
+function drawSeq(err){ $("seq").innerHTML=want.map((w,i)=>i<seq.length?"<b>"+w+"</b>":w).join(" ")+(err?' <span style="color:var(--bad)">· start again</span>':"") }
+function drawEOG(){ const c=$("eog"), r=c.getBoundingClientRect(), dpr=Math.min(2,window.devicePixelRatio||1);
+  if(c.width!==Math.round(r.width*dpr)){c.width=Math.round(r.width*dpr);c.height=Math.round(r.height*dpr)}
+  const g=c.getContext("2d"),w=c.width,h=c.height; g.clearRect(0,0,w,h);
+  g.strokeStyle="rgba(140,152,255,.18)";g.lineWidth=1;for(let i=1;i<4;i++){g.beginPath();g.moveTo(0,h*i/4);g.lineTo(w,h*i/4);g.stroke()}
+  g.fillStyle="#a4a9c8";g.font=(11*dpr)+"px IBM Plex Mono, monospace";g.fillText("EOG · eyes",8*dpr,16*dpr);
+  g.strokeStyle="#f0c468";g.lineWidth=2.5*dpr;g.lineJoin="round";g.beginPath();
+  trace.forEach((v,i)=>{const x=w*i/239,y=h/2-v*h*.34;i?g.lineTo(x,y):g.moveTo(x,y)});g.stroke() }
+function signalDone(){ clearInterval(sigTimer); show("signal",false); stats.lucid++;
+  const fb=$("feedback"); fb.classList.add("good"); fb.classList.remove("bad");
+  $("fbKick").textContent="Signal received"; $("fbTitle").textContent="Lucid, and the lab saw it.";
+  $("fbText").textContent=sigNight.sign; $("fbTip").textContent=sigNight.tip; show("feedback",true); $("fbNext").focus() }
+$("kL").onclick=()=>eye("L"); $("kR").onclick=()=>eye("R");
+document.addEventListener("keydown",e=>{ if($("signal").hidden) return; if(e.key==="ArrowLeft"){e.preventDefault();eye("L")} if(e.key==="ArrowRight"){e.preventDefault();eye("R")} });
+
+/* end */
+function finish(){ show("status",false); $("sRight").textContent=stats.right+"/"+order.length; $("sLucid").textContent=stats.lucid; $("sChecks").textContent=stats.checks;
+  $("endTitle").textContent= stats.right===order.length ? "Five nights, five right calls" : "Five nights checked"; show("end",true) }
+function reset(shuffle){ order=[0,1,2,3,4]; if(shuffle){for(let i=order.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[order[i],order[j]]=[order[j],order[i]]}}
+  idx=0; stats={right:0,lucid:0,checks:0} }
+$("startBtn").onclick=()=>{show("intro",false); reset(false); startNight()};
+$("againBtn").onclick=()=>{show("end",false); reset(true); startNight()};
+
+buildRoom(NIGHTS[0]);
+})();
+</script>
+</body>
+</html>

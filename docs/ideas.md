@@ -6,6 +6,13 @@ Things we want to build or teach, but not yet. Add yours.
 
 - **Contact Detective (three.js game).** A 3D head with a headband. The player moves sensors, adds moisture, tightens the strap, and watches the live signal change: floating sensors catch the mains hum, two floating sensors look identical, a sensor that just touched skin drifts slowly, a good sensor shows alpha when the character closes its eyes. Teaches the lesson from [Day 1, part 2](journey/2026-11-01-day-01b-what-bad-contact-looks-like.md) by playing instead of reading.
 - **A lesson on reading raw EEG data** built around `tools/analyze_raw_muse.py`: is it my code, or is it the skin?
+- **TODO: a "Devices" page: which sleep EEG device can I buy?** Built on Table 1 of [Jafarzadeh Esfahani et al. (2024)](https://doi.org/10.1111/ejn.16227), pp. 953–956: about 30 devices in four groups (modular boards, headbands, ear EEG, patches), with channels, features, open source yes/no, sale status and price range in dollars. Show the paper's price ranges with the page, not our own guesses, and mark the date (prices and availability change; the table is from 2023/2024). Add what we know first-hand (Muse S, Traumschreiber TS2607) separately, clearly marked as our own experience. Link it from the menu and from course chapter 7b (choosing a device). Ties in with the "Pick the device" game idea below.
+- **Game ideas from the reading (December 2026):**
+  - *Is This a Dream?* piece 2 onward: a morning dream journal that feeds your own dream signs into the night scenes; MILD in the morning; the "traffic light" card game on the evidence for each technique (Stumbrys et al. 2012, Table 3, p. 1471). Leave drugs out.
+  - *Good signal or bad?*: label 30-second epochs as usable or not, with the eegFloss/eegUsability classes; doubles as volunteer education.
+  - *Spindle hunter*: mark sleep spindles on open data (MODA, Lacourse et al. 2020) and compare with experts, as in Warby et al. 2014.
+  - *Pick the device*: scenarios built on the Devices page.
+  - Later, with the Traumschreiber: "Can the device see your signal?" (left-right-left-right on the real EOG), and light or sound cues from its LED and speaker.
 
 ## App
 
