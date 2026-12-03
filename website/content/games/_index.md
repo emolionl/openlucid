@@ -21,7 +21,7 @@ Night 14 of 14 in a sleep lab, in five acts. Walk around the lab as Alex, a stud
 
 [![Is This a Dream?: a low-poly bedroom at 03:12, with a crescent moon in the window and a gold glow around the clock and the sign](/games/is-this-a-dream-preview.jpg)](/games/is-this-a-dream/)
 
-Five nights, five places: some are dreams, some are real. Check reality the way lucid dreamers train it: look at a clock, a sign or your hands, look away, look again. When you're sure you're dreaming, send the left-right-left-right eye signal that sleep labs use to confirm a lucid dream. At the end, the game says what the research shows and what it doesn't, based on a 2012 review of 35 studies (Stumbrys et al.).
+Five nights, five places: some are dreams, some are real. Check reality the way lucid dreamers train it: look at a clock, a sign or your hands, look away, look again. When you're sure you're dreaming, send the left-right-left-right eye signal that sleep labs use to confirm a lucid dream. At the end, the game says what the research shows and what it doesn't, based on a 2012 review of 35 studies (Stumbrys et al.). Start with the [20-second intro on YouTube](https://youtube.com/shorts/thMRHJyPrSs): a 3 AM phone call to check what time it is.
 
 ### Why these games work the way they do
 
