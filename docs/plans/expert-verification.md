@@ -69,3 +69,17 @@ Every claim on OpenLucid that rests on research carries a label: "Not yet verifi
 - ORCID sign-in through a Cloud Function (option b): no Identity Platform upgrade.
 - Davor creates his own ORCID iD and registers a free ORCID developer client.
 - An expert's name is shown publicly only after an explicit yes for that review.
+
+## Status (3 December 2026)
+
+- Built and live: ORCID sign-in (`functions/orcid.js`, `/api/orcid/*`), `/api/verified`, `/review/` with a picture of each stall, Firestore rules for `expertReviews` (pending until an admin approves), and "Review this stall" links in the Dream Market.
+- The function's service account needed the role Service Account Token Creator (granted on that service account only) to mint sign-in tokens.
+- Tested end to end with Davor's own ORCID iD: one test review is saved as pending on the Tholey stall.
+- Next: an approve/reject screen in the console.
+
+## Ideas for later (Davor, 3 December 2026)
+
+- **A researcher's own list.** When a researcher signs in, match their ORCID iD with the authors of our sources and show "Items that mention your work" (stalls, Hall of Fame entries, pages), plus everything else they want to review. This needs the authors' ORCID iDs stored with each source (from Crossref where available).
+- **Several confirmations per claim.** Count every approved review ("Confirmed by 3 researchers"); any "needs a change" turns the label amber until the text is fixed and checked again.
+- **The Hall of Fame as stories.** Each study is also a story of how the researchers did it, which could become a mini-game and later a short film, verified the same way.
+- **Public proof, maybe much later.** Reviews are already append-only and signed with ORCID; if a public, tamper-evident record is ever needed, publish a hash of each approved review rather than building on a blockchain.
