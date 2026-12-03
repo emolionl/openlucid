@@ -13,6 +13,11 @@
 // Run from website/:  node scripts/build-site.mjs   (firebase deploy runs it first, see firebase.json)
 
 import { execFileSync } from "node:child_process";
+import dns from "node:dns";
+
+// On some networks Node tries IPv6 first and the Firestore request times out ("Connect Timeout Error,
+// firestore.googleapis.com:443"), which fails the whole deploy. Prefer IPv4.
+dns.setDefaultResultOrder("ipv4first");
 import { readFileSync, writeFileSync, rmSync, mkdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
