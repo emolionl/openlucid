@@ -23,6 +23,12 @@ Night 14 of 14 in a sleep lab, in five acts. Walk around the lab as Alex, a stud
 
 Five nights, five places: some are dreams, some are real. Check reality the way lucid dreamers train it: look at a clock, a sign or your hands, look away, look again. When you're sure you're dreaming, send the left-right-left-right eye signal that sleep labs use to confirm a lucid dream. At the end, the game says what the research shows and what it doesn't, based on a 2012 review of 35 studies (Stumbrys et al.). Start with the [20-second intro on YouTube](https://youtube.com/shorts/thMRHJyPrSs): a 3 AM phone call to check what time it is.
 
+### [Green, Yellow or Red? →](/games/evidence-lights/) (prototype)
+
+[![Green, Yellow or Red?: a card about the MILD technique next to a three-lamp traffic light](/games/evidence-lights-preview.jpg)](/games/evidence-lights/)
+
+People sell all kinds of tricks for lucid dreaming. Which ones were actually tested? Fifteen techniques, each on a card with clues from the research: how many studies, by whom, and whether anyone could repeat the result. Guess the traffic-light colour a 2012 review of 35 studies gave it (Stumbrys et al.), then see why. The end shows the bigger lesson: green doesn't mean good studies, and no technique is reliable.
+
 ### Why these games work the way they do
 
 The trace-reading challenge above went through a real redesign before it taught anything worth teaching. [Designing a game that actually teaches something](/research/game-design-and-engagement/) is the discussion behind that: fast feedback loops, physical hands-on building, and what a 2003 cell-biology PhD found about the two.

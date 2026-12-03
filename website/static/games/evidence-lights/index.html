@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Green, Yellow or Red?</title>
+<meta name="description" content="A card game about evidence: how well does each lucid-dream technique hold up? Based on Stumbrys et al. (2012), a review of 35 studies. Prototype, not yet verified.">
+<link rel="icon" href="/favicon-32.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<style>
+/* Layout: one card in the middle of a night-blue table, a three-lamp traffic light beside it; the sorted cards pile up under each lamp.
+   OpenLucid palette: night blue, lavender, moonlight gold; the lamps use their own green/yellow/red. */
+:root{
+  --bg:#0c1124; --raised:#131a35; --card:#161d3c; --line:rgba(140,152,255,.22);
+  --text:#f2f3fa; --muted:#a4a9c8; --lav:#8c98ff; --gold:#f0c468;
+  --g:#4fd18b; --y:#f0c468; --r:#ff6b6b;
+  --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --display:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
+  color-scheme:dark;
+}
+*,*::before,*::after{box-sizing:border-box}
+html,body{margin:0}
+body{min-height:100vh;background:radial-gradient(1200px 700px at 70% -10%,#1b2459 0%,var(--bg) 60%);color:var(--text);font:16px/1.5 var(--font);
+  padding:calc(env(safe-area-inset-top,0px) + 14px) max(16px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 30px) max(16px,env(safe-area-inset-left,0px))}
+[hidden]{display:none!important}
+button{font:inherit;cursor:pointer}
+button:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+a{color:var(--lav)}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;max-width:980px;margin:0 auto 18px}
+.brand{display:flex;align-items:center;gap:10px;color:var(--text);text-decoration:none;background:rgba(12,17,36,.6);border:1px solid var(--line);border-radius:999px;padding:5px 14px 5px 6px}
+.brand img{width:28px;height:28px}
+.brand b{font-family:var(--display);font-weight:700}
+.brand b span{color:var(--lav)}
+.brand small{color:var(--muted);font-size:.78rem;display:block;line-height:1.1}
+.status{font-family:var(--mono);font-size:.85rem;color:var(--muted);border:1px solid var(--line);border-radius:14px;padding:6px 12px;background:rgba(12,17,36,.6)}
+.status b{color:var(--text)}
+main{max-width:980px;margin:0 auto}
+h1{font-family:var(--display);font-size:clamp(1.9rem,6vw,2.8rem);line-height:1.05;margin:0 0 8px;letter-spacing:-.02em;text-wrap:balance}
+h1 .g{color:var(--g)} h1 .y{color:var(--y)} h1 .r{color:var(--r)}
+.lede{color:var(--muted);max-width:62ch;margin:0 0 18px}
+.kicker{font-family:var(--mono);font-size:.76rem;color:var(--gold);letter-spacing:.08em;text-transform:uppercase;margin-bottom:6px}
+
+.board{display:grid;grid-template-columns:minmax(0,1fr) 120px;gap:22px;align-items:start}
+.card{background:linear-gradient(180deg,#1a2247,#141b3d);border:1px solid var(--line);border-radius:22px;padding:22px 22px 20px;box-shadow:0 18px 50px rgba(0,0,0,.35);min-height:330px;display:flex;flex-direction:column;gap:12px}
+.card .num{font-family:var(--mono);font-size:.78rem;color:var(--muted)}
+.card h2{font-family:var(--display);font-size:clamp(1.4rem,4.5vw,1.9rem);margin:0;line-height:1.15;text-wrap:balance}
+.card .what{color:var(--muted);margin:0}
+.clues{list-style:none;margin:4px 0 0;padding:0;display:flex;flex-direction:column;gap:8px}
+.clues li{display:flex;gap:10px;align-items:flex-start;background:#0f1530;border:1px solid var(--line);border-radius:12px;padding:9px 12px;font-size:.95rem}
+.clues li::before{content:"";flex:0 0 8px;height:8px;margin-top:8px;border-radius:50%;background:var(--lav)}
+.verdict{border-radius:14px;padding:12px 14px;border:1px solid var(--line);background:#0f1530}
+.verdict.ok{border-color:rgba(79,209,139,.5)} .verdict.no{border-color:rgba(255,107,107,.5)}
+.verdict h3{margin:0 0 6px;font-size:1.05rem}
+.verdict p{margin:0 0 6px;font-size:.95rem}
+.verdict .src{font-family:var(--mono);font-size:.78rem;color:var(--muted);margin:0}
+.next{align-self:flex-start;border:0;background:var(--gold);color:#0c1124;font-weight:700;padding:11px 20px;border-radius:999px}
+
+/* the traffic light */
+.light{position:sticky;top:16px;background:#0a0e1f;border:1px solid var(--line);border-radius:60px;padding:14px;display:flex;flex-direction:column;gap:14px;align-items:center}
+.lamp{width:84px;height:84px;border-radius:50%;border:3px solid rgba(255,255,255,.08);display:grid;place-items:center;font-weight:800;color:#0c1124;font-size:.9rem;letter-spacing:.02em;transition:transform .12s, box-shadow .2s, filter .2s}
+.lamp.g{background:var(--g)} .lamp.y{background:var(--y)} .lamp.r{background:var(--r)}
+.lamp{filter:saturate(.55) brightness(.6)}
+.lamp:hover,.lamp:focus-visible{filter:none;transform:scale(1.05)}
+.lamp.on{filter:none;box-shadow:0 0 30px 6px currentColor}
+.lamp.g.on{color:var(--g)} .lamp.y.on{color:var(--y)} .lamp.r.on{color:var(--r)}
+.lamp span{color:#0c1124}
+.light[aria-disabled="true"] .lamp{cursor:default}
+.legend{margin-top:16px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.legend div{border:1px solid var(--line);border-radius:14px;padding:10px 12px;background:rgba(12,17,36,.55);font-size:.86rem;color:var(--muted)}
+.legend b{display:block;font-size:.95rem}
+.legend .g b{color:var(--g)} .legend .y b{color:var(--y)} .legend .r b{color:var(--r)}
+.piles{margin-top:14px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.pile{min-height:48px;border-radius:14px;border:1px dashed var(--line);padding:8px;display:flex;flex-wrap:wrap;gap:6px;align-content:flex-start}
+.chip{font-size:.78rem;border-radius:999px;padding:3px 9px;background:#1a2247;border:1px solid var(--line)}
+.chip.wrong{border-color:rgba(255,107,107,.6)}
+
+.end{background:linear-gradient(180deg,#1a2247,#141b3d);border:1px solid var(--line);border-radius:22px;padding:22px}
+.end h2{font-family:var(--display);margin:0 0 8px}
+.score{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0 14px}
+.score div{background:#0a0e1f;border:1px solid var(--line);border-radius:12px;padding:10px;text-align:center}
+.score b{display:block;font-family:var(--mono);font-size:1.4rem;color:var(--gold);font-variant-numeric:tabular-nums}
+.score span{font-size:.78rem;color:var(--muted)}
+.lesson{border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:#0f1530;margin:8px 0}
+.lesson h3{margin:0 0 6px;font-size:1rem}
+.lesson p{margin:0;font-size:.95rem}
+.src{font-size:.82rem;color:var(--muted)}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.btn{border:1px solid var(--line);background:var(--card);color:var(--text);padding:11px 18px;border-radius:999px;font-weight:600;text-decoration:none}
+.btn.gold{background:var(--gold);color:#0c1124;border-color:var(--gold)}
+
+@media (max-width:620px){
+  .board{grid-template-columns:minmax(0,1fr)}
+  .light{position:static;flex-direction:row;justify-content:center;border-radius:60px;order:2}
+  .lamp{width:76px;height:76px}
+  .legend{grid-template-columns:minmax(0,1fr)}
+}
+@media (prefers-reduced-motion:reduce){.lamp{transition:none}}
+</style>
+</head>
+<body>
+<div class="top">
+  <span style="width:150px"></span>
+  <div class="status" id="status">Card <b id="no">1</b> of <b id="tot">15</b> · right <b id="ok">0</b></div>
+</div>
+
+<main>
+  <div class="kicker">OpenLucid · prototype · evidence game</div>
+  <h1><span class="g">Green</span>, <span class="y">Yellow</span> or <span class="r">Red?</span></h1>
+  <p class="lede">People sell all kinds of tricks for lucid dreaming. Which ones were actually tested? In 2012, four researchers reviewed 35 studies and gave each technique a traffic light. Read the clues on each card and guess their colour.</p>
+
+  <div id="game">
+    <div class="board">
+      <article class="card" id="card" aria-live="polite"></article>
+      <div class="light" id="light" role="group" aria-label="Choose a colour">
+        <button class="lamp g" data-c="G" type="button" aria-label="Green"><span>GREEN</span></button>
+        <button class="lamp y" data-c="Y" type="button" aria-label="Yellow"><span>YELLOW</span></button>
+        <button class="lamp r" data-c="R" type="button" aria-label="Red"><span>RED</span></button>
+      </div>
+    </div>
+    <div class="legend">
+      <div class="g"><b>Green</b>Worked in at least two studies, with no studies finding the opposite.</div>
+      <div class="y"><b>Yellow</b>Some success, but not repeated, or the results disagree.</div>
+      <div class="r"><b>Red</b>Tested, and it didn't work.</div>
+    </div>
+    <div class="piles"><div class="pile" id="pG" aria-label="Green pile"></div><div class="pile" id="pY" aria-label="Yellow pile"></div><div class="pile" id="pR" aria-label="Red pile"></div></div>
+    <p class="src" style="margin-top:10px">Colour rules: Stumbrys et al. (2012), p. 1471. Keys: G, Y, R, then Enter for the next card.</p>
+  </div>
+
+  <section class="end" id="end" hidden>
+    <div class="kicker">Done</div>
+    <h2 id="endTitle">All 15 techniques sorted</h2>
+    <div class="score"><div><b id="sOk">0</b><span>right colour</span></div><div><b id="sG">0</b><span>green in the review</span></div><div><b>0</b><span>reliable techniques</span></div></div>
+    <div class="lesson"><h3>1. No technique is reliable</h3><p>None of the techniques was shown to cause lucid dreams reliably, consistently and with a high success rate. Most had only small effects (p. 1456, p. 1470).</p></div>
+    <div class="lesson"><h3>2. Green doesn't mean good studies</h3><p>The average study scored 9.1 out of 28 on a quality checklist, and none scored as good (p. 1466). The colours don't take quality into account: MILD is green after nine studies from one group with poor reporting, while Tholey's technique is green after two studies from independent groups (p. 1471).</p></div>
+    <div class="lesson"><h3>3. Ask who did the study</h3><p>The light-cue results came from one research group that later sold light-cue devices, so the authors ask for caution: unsuccessful trials may not have been published (p. 1470).</p></div>
+    <div class="lesson"><h3>4. Most people in these studies were already lucid dreamers or students</h3><p>That makes it hard to know whether the results hold for everyone else (p. 1471).</p></div>
+    <p class="src">Source: Stumbrys T, Erlacher D, Schädlich M, Schredl M (2012). Induction of lucid dreams: A systematic review of evidence. Consciousness and Cognition 21: 1456–1475. <a href="https://doi.org/10.1016/j.concog.2012.07.003" target="_blank" rel="noopener">doi.org/10.1016/j.concog.2012.07.003</a>. The review is from 2012; newer studies are not in this game. Drugs are left out on purpose. Prototype · Not yet verified.</p>
+    <div class="row"><button class="btn gold" id="again" type="button">Play again, shuffled</button><a class="btn" href="/games/is-this-a-dream/">Try reality testing: Is This a Dream?</a><a class="btn" href="/games/">More games</a></div>
+  </section>
+</main>
+
+<script>
+(function(){
+"use strict";
+const $=id=>document.getElementById(id);
+/* All facts from Stumbrys et al. (2012). c = colour in Table 3 (p. 1471); p = pages. */
+const CARDS=[
+ {n:"MILD",what:"You set an intention to remember: next time I'm dreaming, I'll remember that I'm dreaming.",
+  clues:["Tested in 9 field studies, all by one research group.","More practice went with more lucid dreams, but the link was weak.","Worked best early in the morning, after being awake for 30 to 120 minutes."],
+  c:"G",why:"It worked in several studies with no study finding the opposite, so it's green. But all nine came from one group, and their reporting scored poorly.",p:"pp. 1467, 1471"},
+ {n:"Reality testing",what:"During the day, you regularly ask yourself whether you're dreaming, and look for things that don't fit.",
+  clues:["Six field studies could be used.","Most found more lucid dreams.","One study found no link."],
+  c:"G",why:"Green in Table 3: it worked in several studies. Some studies suggest it beats autosuggestion and hypnosis.",p:"pp. 1467, 1471"},
+ {n:"Intention",what:"You imagine being in a dream and recognising it, with the plan to recognise the next one.",
+  clues:["Four field studies, three of them to treat nightmares.","About half of the nightmare sufferers had lucid dreams within one to three months."],
+  c:"G",why:"Green: it worked in several studies. It's close to MILD, but focused on recognising a dream rather than remembering.",p:"pp. 1467, 1471"},
+ {n:"Autosuggestion",what:"In a relaxed state before sleep, you tell yourself you'll have a lucid dream.",
+  clues:["Only two studies.","One found more lucid dreams, the other found no effect."],
+  c:"Y",why:"Yellow: the two studies disagree.",p:"pp. 1467, 1471"},
+ {n:"Tholey's combined technique",what:"Reality testing, imagining a lucid dream, and suggestion while falling asleep, all together.",
+  clues:["Two field studies, by independent research groups.","Moderate study quality: 15.5 out of 28 on average.","It helped even people who had never had a lucid dream."],
+  c:"G",why:"Green, and the authors call it one of the most promising: two independent groups, fair quality.",p:"pp. 1468, 1470, 1471"},
+ {n:"Post-hypnotic suggestion",what:"Under hypnosis, someone suggests you'll have a lucid dream the next night.",
+  clues:["In one lab study, 14 of 15 easily hypnotised women had a lucid dream.","A second lab study could not repeat it.","Field studies disagreed too."],
+  c:"Y",why:"Yellow: a striking result that wasn't repeated. It may depend on how easily someone can be hypnotised.",p:"pp. 1468, 1470, 1471"},
+ {n:"Alpha feedback",what:"You train your brain's alpha rhythm with EEG feedback, hoping it leads to lucidity.",
+  clues:["One study.","No effect on lucidity, and no effect on alpha during REM sleep."],
+  c:"R",why:"Red: tested, and it didn't work.",p:"pp. 1468, 1471"},
+ {n:"Counting back into a dream",what:"You wake from a dream, lie still, and count while falling asleep again, trying to stay aware.",
+  clues:["One study, of low quality.","23% of the attempts (43 of 191) led to a lucid dream."],
+  c:"Y",why:"Yellow: a good success rate, but only one low-quality study. It needs repeating.",p:"pp. 1468, 1470, 1471"},
+ {n:"Light cues during REM",what:"A mask flashes light on your eyelids during REM sleep, as a sign that you're dreaming.",
+  clues:["Four studies; the light can show up in the dream and trigger lucidity.","Three of the four were of rather poor quality.","The results came from one group that later sold light-cue devices."],
+  c:"G",why:"Green in Table 3, but the authors warn about possible bias: unsuccessful trials may not have been published.",p:"pp. 1468, 1470, 1471"},
+ {n:"Sound cues during REM",what:"A voice, a tone or a buzzer is played during REM sleep.",
+  clues:["Four studies, of low average quality.","Some signs that it helps, but not conclusive.","A sound that slowly gets louder seemed to work better than a steady one."],
+  c:"Y",why:"Yellow: some success, not conclusive.",p:"pp. 1469, 1470, 1471"},
+ {n:"Vibration",what:"A vibrating cue on the body during REM sleep.",
+  clues:["One field study.","It was combined with other methods, so its own effect is hard to tell."],
+  c:"Y",why:"Yellow: some lucid dreams, but too mixed to draw conclusions.",p:"pp. 1469, 1471"},
+ {n:"Electric pulse on the wrist",what:"A small electric pulse on the wrist during REM sleep.",
+  clues:["One lab study with 12 people, one night each.","Six became lucid because of the pulse.","Another researcher later reported little success with the same machine."],
+  c:"Y",why:"Yellow: one study, and the results come from the group that built the device.",p:"pp. 1469, 1470, 1471"},
+ {n:"Rocking in a hammock",what:"Gentle rocking (vestibular stimulation) while sleeping in a hammock.",
+  clues:["One study.","Some signs of more self-reflection in dreams, not conclusive."],
+  c:"Y",why:"Yellow: some success, needs more research.",p:"pp. 1469, 1470, 1471"},
+ {n:"Water on the skin",what:"A water stimulus during REM sleep.",
+  clues:["One study.","The authors say it's much less clear whether water can trigger lucid dreams at all."],
+  c:"R",why:"Red in Table 3.",p:"pp. 1470, 1471"},
+ {n:"Wake up, back to bed (WBTB)",what:"You wake up 30 to 120 minutes early, stay awake for a while, then go back to sleep.",
+  clues:["Tested in several studies, but only together with MILD.","Naps after this short time awake gave more lucid dreams than the night before."],
+  c:"G",why:"Green in Table 3, with a footnote: it was only tested in combination with MILD.",p:"pp. 1467, 1470, 1471"}
+];
+const NAME={G:"Green",Y:"Yellow",R:"Red"};
+let order=[], i=0, ok=0, answered=false;
+function shuffle(a){for(let k=a.length-1;k>0;k--){const j=Math.floor(Math.random()*(k+1));[a[k],a[j]]=[a[j],a[k]]}return a}
+function start(sh){order=CARDS.map((_,k)=>k);if(sh)shuffle(order);i=0;ok=0;["pG","pY","pR"].forEach(id=>$(id).innerHTML="");
+  $("end").hidden=true;$("game").hidden=false;$("tot").textContent=order.length;show()}
+function show(){answered=false;const c=CARDS[order[i]];$("no").textContent=i+1;$("ok").textContent=ok;
+  document.querySelectorAll(".lamp").forEach(l=>{l.classList.remove("on");l.disabled=false});$("light").removeAttribute("aria-disabled");
+  $("card").innerHTML='<div class="num">Technique '+(i+1)+' of '+order.length+'</div><h2>'+c.n+'</h2><p class="what">'+c.what+'</p>'+
+   '<ul class="clues">'+c.clues.map(x=>'<li>'+x+'</li>').join("")+'</ul><p class="src" style="margin:0">What colour did the review give it?</p>'}
+function pick(col){if(answered)return;answered=true;const c=CARDS[order[i]];const right=col===c.c;if(right)ok++;$("ok").textContent=ok;
+  document.querySelectorAll(".lamp").forEach(l=>{l.disabled=true;if(l.dataset.c===c.c)l.classList.add("on")});$("light").setAttribute("aria-disabled","true");
+  const chip=document.createElement("span");chip.className="chip"+(right?"":" wrong");chip.textContent=c.n+(right?"":" (you: "+NAME[col]+")");$("p"+c.c).appendChild(chip);
+  const v=document.createElement("div");v.className="verdict "+(right?"ok":"no");
+  v.innerHTML='<h3>'+(right?"Right: ":"Not quite: ")+NAME[c.c].toLowerCase()+'.</h3><p>'+c.why+'</p><p class="src">Stumbrys et al. (2012), '+c.p+'</p>';
+  const nb=document.createElement("button");nb.className="next";nb.type="button";nb.textContent=i+1<order.length?"Next card":"See the results";nb.onclick=next;
+  $("card").querySelector(".src:last-child").remove();$("card").append(v,nb);nb.focus()}
+function next(){i++;if(i<order.length)show();else finish()}
+function finish(){$("game").hidden=true;$("end").hidden=false;$("sOk").textContent=ok+"/"+order.length;$("sG").textContent=CARDS.filter(c=>c.c==="G").length;
+  $("endTitle").textContent=ok===order.length?"All 15 right: you read evidence like a reviewer":"All 15 techniques sorted";$("end").scrollIntoView({behavior:"smooth",block:"start"})}
+document.querySelectorAll(".lamp").forEach(l=>l.addEventListener("click",()=>pick(l.dataset.c)));
+document.addEventListener("keydown",e=>{if($("game").hidden)return;const k=e.key.toUpperCase();
+  if(!answered&&(k==="G"||k==="Y"||k==="R")){pick(k)} else if(answered&&e.key==="Enter"&&document.activeElement.tagName!=="BUTTON"){next()}});
+$("again").onclick=()=>start(true);
+start(false);
+})();
+</script>
+<script src="/games/games-nav.js" data-pos="top-left" defer></script>
+</body>
+</html>

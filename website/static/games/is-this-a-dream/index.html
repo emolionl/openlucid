@@ -69,6 +69,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .introvid iframe{width:100%;aspect-ratio:9/16;border:0;border-radius:16px;background:#0a0e1f;box-shadow:0 0 0 1px var(--line),0 12px 40px rgba(140,152,255,.25)}
 .introvid p{margin:0;font-size:.88rem;text-align:center}
 .introvid,.introvid iframe{min-width:0}
+@media (max-width:620px){#intro{top:calc(50% + 26px);max-height:calc(100dvh - 92px)}}
 @media (max-width:760px){.introgrid{grid-template-columns:minmax(0,1fr)}.introvid{width:100%;max-width:280px;margin:0 auto}}
 .kicker{font-family:var(--mono);font-size:.76rem;color:var(--gold);letter-spacing:.08em;text-transform:uppercase;margin-bottom:6px}
 .tag{display:inline-block;font-family:var(--mono);font-size:.72rem;border:1px solid var(--line);border-radius:999px;padding:2px 9px;color:var(--muted);margin:0 6px 6px 0}
@@ -109,8 +110,7 @@ a{color:var(--lav)}
 <body>
 <canvas id="scene" aria-label="A low-poly room at night"></canvas>
 
-<div class="top">
-  <a class="brand" href="/games/" title="Back to OpenLucid games"><img src="/logo-mark-96.png" alt=""><div><b>Open<span>Lucid</span></b><small>games</small></div></a>
+<div class="top"><span></span>
   <div class="status" id="status" hidden><span class="place" id="place"></span><br>Night <b id="nightNo">1</b> of <b id="nightTot">5</b> · checks <b id="checks">0</b></div>
 </div>
 
@@ -483,5 +483,6 @@ $("againBtn").onclick=()=>{show("end",false); reset(true); startNight()};
 buildRoom(NIGHTS[0]);
 })();
 </script>
+<script src="/games/games-nav.js" data-pos="top-left" defer></script>
 </body>
 </html>
