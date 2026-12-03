@@ -37,7 +37,11 @@ textarea{width:100%;min-height:64px;background:#0f1530;color:var(--text);border:
 .who{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
 .who b{color:var(--orcid)}
 .ok{border-color:rgba(79,209,139,.55)}.err{border-color:rgba(255,107,107,.6)}
-.list a{display:block;padding:8px 0;border-bottom:1px solid var(--line);text-decoration:none}
+.list a{display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid var(--line);text-decoration:none}
+.list a img{width:96px;aspect-ratio:16/9;object-fit:cover;border-radius:8px;border:1px solid var(--line)}
+.shot{display:block;position:relative;border-radius:16px;overflow:hidden;border:1px solid var(--line);margin:10px 0 4px}
+.shot img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;background:#0f1530}
+.shot span{position:absolute;left:12px;bottom:12px;background:rgba(12,17,36,.85);border:1px solid var(--line);border-radius:999px;padding:6px 14px;color:var(--text);font-weight:600;font-size:.9rem}
 ul{padding-left:1.2em}
 button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 </style>
@@ -58,6 +62,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
   <section id="item" hidden>
     <div class="kicker"><span id="game"></span> · <span class="nyv" id="status">Not yet verified</span></div>
     <h1 id="title"></h1>
+    <a class="shot" id="shot" href="#"><img id="shotImg" alt=""><span>▶ See this stall in the game</span></a>
     <div class="box">
       <p>OpenLucid is an open-source learning project about sleep and lucid dreaming, made by Davor Radić. This item is part of a learning game. We summarised the research below from the source shown, and we want people who know it, ideally the researchers themselves, to tell us whether we got it right.</p>
       <p class="muted">Your review stays private until we've read it. Your name and ORCID iD are shown on the site only if you tick the box at the end.</p>
@@ -95,7 +100,7 @@ const auth = getAuth(app), db = getFirestore(app);
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const cite = (d) => d.doi ? `<a href="https://doi.org/${esc(d.doi)}" target="_blank" rel="noopener">${esc(d.citation)}</a>` : esc(d.citation);
-const ERR = { state: "The sign-in took too long or was started elsewhere. Please try again.", expired: "The sign-in took too long. Please try again.", access_denied: "You cancelled the ORCID sign-in.", exchange: "ORCID didn't confirm the sign-in. Please try again.", orcid: "ORCID didn't send a valid iD." };
+const ERR = { state: "The sign-in took too long or was started elsewhere. Please try again.", expired: "The sign-in took too long. Please try again.", access_denied: "You cancelled the ORCID sign-in.", exchange: "ORCID didn't confirm the sign-in. Please try again.", orcid: "ORCID didn't send a valid iD.", token: "ORCID confirmed you, but our site couldn't finish the sign-in. We're on it; please try again later." };
 
 const params = new URLSearchParams(location.search);
 const item = params.get("item") || "";
@@ -106,7 +111,7 @@ if (!data) { $("pick").hidden = false; $("list").textContent = "Couldn't load th
 else if (!item) {
   $("pick").hidden = false;
   $("list").innerHTML = "<p class='muted' style='margin:0 0 6px'>The Dream Market (game), one stall per lucid-dream technique:</p>" +
-    data.items.map((i) => `<a href="/review/?item=${encodeURIComponent(i.item)}">${esc(i.title)}</a>`).join("");
+    data.items.map((i) => `<a href="/review/?item=${encodeURIComponent(i.item)}"><img src="/games/dream-market/thumbs/${esc(i.item.split(":")[1])}.jpg" alt="" loading="lazy">${esc(i.title)}</a>`).join("");
 } else {
   const it = data.items.find((i) => i.item === item);
   if (!it) { $("pick").hidden = false; $("list").innerHTML = "<p>That item doesn't exist (any more). <a href='/review/'>See all items</a>.</p>"; }
@@ -118,6 +123,7 @@ async function showItem(it) {
   document.title = "Review: " + it.title + " · OpenLucid";
   $("game").textContent = data.game; $("title").textContent = it.title;
   $("source").innerHTML = cite(it.source); $("gameLink").href = it.game;
+  $("shot").href = it.game; $("shotImg").src = "/games/dream-market/thumbs/" + it.item.split(":")[1] + ".jpg"; $("shotImg").alt = it.title + " stall in The Dream Market";
   $("orig").innerHTML = it.originals.map((d) => "<li>" + cite(d) + "</li>").join("");
   if (it.since.length) { $("sinceBox").hidden = false; $("since").innerHTML = it.since.map((d) => "<li>" + cite(d) + "</li>").join(""); }
   $("claims").innerHTML = it.claims.map((c) => `<div class="claim"><h3>${esc(c.label)}</h3><p class="t">${esc(c.text)}</p>

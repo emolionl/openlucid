@@ -62,7 +62,9 @@ async function callback(req, res, secret, logger) {
   const orcid = String(t.orcid || "");
   if (!/^\d{4}-\d{4}-\d{4}-\d{3}[\dX]$/.test(orcid)) return back("orcidError=orcid");
   const orcidName = String(t.name || "").trim().slice(0, 120) || orcid;
-  const token = await admin.auth().createCustomToken("orcid:" + orcid, { orcid, orcidName });
+  let token;
+  try { if (!admin.apps.length) admin.initializeApp(); token = await admin.auth().createCustomToken("orcid:" + orcid, { orcid, orcidName }); }
+  catch (e) { logger.error("createCustomToken failed", { code: e.code || e.errorInfo?.code, message: String(e.message || e).slice(0, 500) }); return back("orcidError=token"); }
   logger.info("ORCID sign-in", { orcid });
   return back("orcidToken=" + encodeURIComponent(token));
 }

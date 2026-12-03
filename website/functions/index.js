@@ -73,7 +73,7 @@ exports.orcidApi = onRequest({ region: "europe-west1", secrets: [ORCID_CLIENT_SE
     if (p.endsWith("/verified")) return await orcid.verified(req, res);
     res.status(404).send("Not found");
   } catch (e) {
-    logger.error("orcidApi failed", { path: req.path, message: e.message });
+    logger.error("orcidApi failed", { path: req.path, message: String(e && (e.stack || e.message) || e).slice(0, 800) });
     res.status(500).send("Something went wrong. Please try again later.");
   }
 });
