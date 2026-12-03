@@ -59,3 +59,21 @@ exports.notifyChangedResponse = onDocumentUpdated(options, async (event) => {
   if (!after || JSON.stringify(before?.answers) === JSON.stringify(after.answers)) return;
   await notify(after, event.params.id, true);
 });
+
+// ---------- ORCID sign-in and expert reviews (see orcid.js and docs/plans/expert-verification.md) ----------
+const { onRequest } = require("firebase-functions/v2/https");
+const orcid = require("./orcid");
+const ORCID_CLIENT_SECRET = defineSecret("ORCID_CLIENT_SECRET");
+
+exports.orcidApi = onRequest({ region: "europe-west1", secrets: [ORCID_CLIENT_SECRET], maxInstances: 5 }, async (req, res) => {
+  try {
+    const p = req.path.replace(/\/+$/, "");
+    if (p.endsWith("/orcid/start")) return await orcid.start(req, res);
+    if (p.endsWith("/orcid/callback")) return await orcid.callback(req, res, ORCID_CLIENT_SECRET.value(), logger);
+    if (p.endsWith("/verified")) return await orcid.verified(req, res);
+    res.status(404).send("Not found");
+  } catch (e) {
+    logger.error("orcidApi failed", { path: req.path, message: e.message });
+    res.status(500).send("Something went wrong. Please try again later.");
+  }
+});

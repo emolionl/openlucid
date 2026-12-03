@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Review a claim · OpenLucid</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="/favicon-32.png">
+<style>
+/* One column: what we claim, the source, and for each sentence: correct / needs a change / can't judge. */
+:root{--bg:#0c1124;--raised:#131a35;--card:#161d3c;--line:rgba(140,152,255,.25);--text:#f2f3fa;--muted:#a4a9c8;--lav:#8c98ff;--gold:#f0c468;--g:#4fd18b;--r:#ff6b6b;--orcid:#a6ce39;
+  --font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;color-scheme:dark}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.55 var(--font);padding:24px max(16px,env(safe-area-inset-right,0px)) 60px max(16px,env(safe-area-inset-left,0px))}
+[hidden]{display:none!important}
+a{color:var(--lav)}
+main{max-width:760px;margin:0 auto}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:22px}
+.brand{display:flex;align-items:center;gap:10px;color:var(--text);text-decoration:none;font-weight:700}
+.brand img{width:30px;height:30px}.brand span{color:var(--lav)}
+.kicker{font-size:.75rem;letter-spacing:.08em;text-transform:uppercase;color:var(--gold);font-weight:600}
+h1{font-size:clamp(1.6rem,5vw,2.2rem);line-height:1.15;margin:6px 0 8px;text-wrap:balance}
+.nyv{display:inline-block;padding:1px 9px;border-radius:999px;background:rgba(255,107,107,.15);border:1px solid rgba(255,107,107,.55);color:#ff8f8f;font-size:.75rem;font-weight:600}
+.box{background:var(--raised);border:1px solid var(--line);border-radius:16px;padding:16px 18px;margin:14px 0}
+.box p{margin:0 0 8px}.muted{color:var(--muted);font-size:.92rem}
+.claim{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin:12px 0}
+.claim h3{margin:0 0 6px;font-size:.95rem;color:var(--muted);font-weight:600}
+.claim .t{margin:0 0 10px;font-size:1.02rem}
+.opts{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}
+.opts label{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:6px 12px;cursor:pointer;font-size:.92rem}
+.opts input{accent-color:var(--lav)}
+textarea{width:100%;min-height:64px;background:#0f1530;color:var(--text);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font:inherit;font-size:.92rem}
+.btn{display:inline-flex;align-items:center;gap:10px;border:1px solid var(--line);background:var(--card);color:var(--text);padding:11px 18px;border-radius:999px;font:inherit;font-weight:600;cursor:pointer;text-decoration:none}
+.btn.orcid{background:#fff;color:#1f2d0a;border-color:#fff}
+.btn.orcid i{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--orcid);color:#fff;font-style:normal;font-weight:800;font-size:11px}
+.btn.gold{background:var(--gold);color:#0c1124;border-color:var(--gold)}
+.who{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+.who b{color:var(--orcid)}
+.ok{border-color:rgba(79,209,139,.55)}.err{border-color:rgba(255,107,107,.6)}
+.list a{display:block;padding:8px 0;border-bottom:1px solid var(--line);text-decoration:none}
+ul{padding-left:1.2em}
+button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+</style>
+</head>
+<body>
+<main>
+  <div class="top"><a class="brand" href="/"><img src="/logo-mark-96.png" alt="">Open<span>Lucid</span></a><a href="/games/" class="muted">Games</a></div>
+
+  <div id="loading" class="muted">Loading…</div>
+
+  <section id="pick" hidden>
+    <div class="kicker">Review a claim</div>
+    <h1>Help us check what we say about research</h1>
+    <p class="muted">Choose an item. Each one shows the sentences we wrote and where they come from.</p>
+    <div class="box list" id="list"></div>
+  </section>
+
+  <section id="item" hidden>
+    <div class="kicker"><span id="game"></span> · <span class="nyv" id="status">Not yet verified</span></div>
+    <h1 id="title"></h1>
+    <div class="box">
+      <p>OpenLucid is an open-source learning project about sleep and lucid dreaming, made by Davor Radić. This item is part of a learning game. We summarised the research below from the source shown, and we want people who know it, ideally the researchers themselves, to tell us whether we got it right.</p>
+      <p class="muted">Your review stays private until we've read it. Your name and ORCID iD are shown on the site only if you tick the box at the end.</p>
+      <p class="muted" style="margin:0">Source: <span id="source"></span> · <a id="gameLink" href="#">See it in the game</a></p>
+    </div>
+
+    <div class="box" id="signin">
+      <p><b>To send your review, sign in with ORCID.</b> We only receive your ORCID iD and your name, to make sure reviews come from real researchers. What you marked above stays on this page.</p>
+      <button class="btn orcid" id="orcidBtn" type="button"><i>iD</i>Sign in with ORCID</button>
+      <p class="muted" id="authMsg" style="margin:8px 0 0"></p>
+    </div>
+
+    <form id="form">
+      <div class="box who" id="whoBox" hidden><span>Signed in as <b id="me"></b></span><a href="#" id="signout" class="muted">Sign out</a></div>
+      <div id="claims"></div>
+      <div class="claim"><h3>Anything else?</h3><textarea id="notes" maxlength="5000" placeholder="Corrections, a better source, a newer study, or anything we missed."></textarea></div>
+      <label class="box" style="display:flex;gap:10px;align-items:flex-start"><input type="checkbox" id="showName" style="margin-top:5px"><span>You may show my name and ORCID iD with this review on openlucid.nl. <span class="muted">(Leave unticked to stay anonymous.)</span></span></label>
+      <button class="btn gold" type="submit" id="send">Send my review</button>
+      <p class="muted" id="sendMsg"></p>
+    </form>
+
+    <div class="box ok" id="thanks" hidden><p><b>Thank you.</b> Your review is saved. We'll read it, fix what's wrong, and only then update the label on the site.</p><p class="muted" style="margin:0"><a href="/review/">Review another item</a></p></div>
+
+    <details class="box"><summary>The original studies behind this item</summary><ul id="orig"></ul><div id="sinceBox" hidden><p class="muted" style="margin:8px 0 4px">Newer studies since 2012 (not yet read by us):</p><ul id="since"></ul></div></details>
+  </section>
+</main>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
+import { getAuth, signInWithCustomToken, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
+import { getFirestore, collection, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore-lite.js";
+
+const app = initializeApp({ apiKey: "AIzaSyDTfhXqUfU05alHQMcYX-EuG2SG5HfPCIQ", authDomain: "openlucid.firebaseapp.com", projectId: "openlucid", appId: "1:655847610145:web:0fa5f6e4067766fd0f1060" });
+const auth = getAuth(app), db = getFirestore(app);
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const cite = (d) => d.doi ? `<a href="https://doi.org/${esc(d.doi)}" target="_blank" rel="noopener">${esc(d.citation)}</a>` : esc(d.citation);
+const ERR = { state: "The sign-in took too long or was started elsewhere. Please try again.", expired: "The sign-in took too long. Please try again.", access_denied: "You cancelled the ORCID sign-in.", exchange: "ORCID didn't confirm the sign-in. Please try again.", orcid: "ORCID didn't send a valid iD." };
+
+const params = new URLSearchParams(location.search);
+const item = params.get("item") || "";
+const data = await fetch("/games/dream-market/claims.json").then((r) => r.json()).catch(() => null);
+$("loading").hidden = true;
+
+if (!data) { $("pick").hidden = false; $("list").textContent = "Couldn't load the items. Please try again later."; }
+else if (!item) {
+  $("pick").hidden = false;
+  $("list").innerHTML = "<p class='muted' style='margin:0 0 6px'>The Dream Market (game), one stall per lucid-dream technique:</p>" +
+    data.items.map((i) => `<a href="/review/?item=${encodeURIComponent(i.item)}">${esc(i.title)}</a>`).join("");
+} else {
+  const it = data.items.find((i) => i.item === item);
+  if (!it) { $("pick").hidden = false; $("list").innerHTML = "<p>That item doesn't exist (any more). <a href='/review/'>See all items</a>.</p>"; }
+  else showItem(it);
+}
+
+async function showItem(it) {
+  $("item").hidden = false;
+  document.title = "Review: " + it.title + " · OpenLucid";
+  $("game").textContent = data.game; $("title").textContent = it.title;
+  $("source").innerHTML = cite(it.source); $("gameLink").href = it.game;
+  $("orig").innerHTML = it.originals.map((d) => "<li>" + cite(d) + "</li>").join("");
+  if (it.since.length) { $("sinceBox").hidden = false; $("since").innerHTML = it.since.map((d) => "<li>" + cite(d) + "</li>").join(""); }
+  $("claims").innerHTML = it.claims.map((c) => `<div class="claim"><h3>${esc(c.label)}</h3><p class="t">${esc(c.text)}</p>
+    <div class="opts" role="radiogroup" aria-label="${esc(c.label)}">
+      <label><input type="radio" name="v-${c.id}" value="correct">Correct</label>
+      <label><input type="radio" name="v-${c.id}" value="change">Needs a change</label>
+      <label><input type="radio" name="v-${c.id}" value="cantjudge">I can't judge this</label></div>
+    <textarea name="n-${c.id}" maxlength="1500" placeholder="What should it say? (optional)"></textarea></div>`).join("");
+  try { const v = await fetch("/api/verified?item=" + encodeURIComponent(it.item)).then((r) => r.json());
+    if (v.reviews && v.reviews.length) { const named = v.reviews.find((r) => r.name); $("status").textContent = named ? "Reviewed by " + named.name : "Reviewed by an expert"; $("status").style.color = "#4fd18b"; }
+  } catch (e) {}
+
+  // Back from ORCID: #orcidToken=... or #orcidError=...
+  const h = new URLSearchParams(location.hash.slice(1));
+  if (h.get("orcidError")) $("authMsg").textContent = ERR[h.get("orcidError")] || "Signing in didn't work. Please try again.";
+  if (h.get("orcidToken")) { try { await signInWithCustomToken(auth, h.get("orcidToken")); } catch (e) { $("authMsg").textContent = "Signing in didn't work. Please try again."; } }
+  if (location.hash) history.replaceState(null, "", location.pathname + location.search);
+
+  $("form").insertBefore($("signin"), $("send"));
+  // keep what was marked while the person signs in at ORCID and comes back
+  const KEY = "olReviewDraft:" + it.item;
+  const saveDraft = () => { try { const d = {}; $("form").querySelectorAll("input,textarea").forEach((el) => { if (el.type === "radio") { if (el.checked) d[el.name] = el.value; } else if (el.type === "checkbox") d[el.id] = el.checked; else d[el.name || el.id] = el.value; }); sessionStorage.setItem(KEY, JSON.stringify(d)); } catch (e) {} };
+  try { const d = JSON.parse(sessionStorage.getItem(KEY) || "null"); if (d) $("form").querySelectorAll("input,textarea").forEach((el) => { if (el.type === "radio") el.checked = d[el.name] === el.value; else if (el.type === "checkbox") el.checked = !!d[el.id]; else if ((el.name || el.id) in d) el.value = d[el.name || el.id]; }); } catch (e) {}
+  $("orcidBtn").onclick = () => { saveDraft(); location.href = "/api/orcid/start?return=" + encodeURIComponent(location.pathname + location.search); };
+  $("signout").onclick = (e) => { e.preventDefault(); signOut(auth); };
+  onAuthStateChanged(auth, async (u) => {
+    const claims = u ? (await u.getIdTokenResult()).claims : {};
+    const ok = !!(u && claims.orcid);
+    $("signin").hidden = ok; $("send").hidden = !ok; $("whoBox").hidden = !ok;
+    if (ok) $("me").textContent = `${claims.orcidName} (ORCID ${claims.orcid})`;
+    $("form").onsubmit = async (e) => {
+      e.preventDefault();
+      const verdicts = {};
+      for (const c of it.claims) {
+        const v = document.querySelector(`input[name="v-${c.id}"]:checked`);
+        const n = document.querySelector(`textarea[name="n-${c.id}"]`).value.trim();
+        if (v) verdicts[c.id] = n ? { v: v.value, note: n } : { v: v.value };
+      }
+      if (!Object.keys(verdicts).length) { $("sendMsg").textContent = "Please mark at least one sentence."; return; }
+      $("send").disabled = true; $("sendMsg").textContent = "Sending…";
+      try {
+        const notes = $("notes").value.trim();
+        const doc = { orcid: claims.orcid, orcidName: claims.orcidName, createdAt: serverTimestamp(), verdicts, showName: $("showName").checked, status: "pending" };
+        if (notes) doc.notes = notes;
+        await addDoc(collection(db, "reviews", "item:" + it.item, "expertReviews"), doc);
+        try { sessionStorage.removeItem(KEY); } catch (e) {}
+        $("form").hidden = true; $("thanks").hidden = false; window.scrollTo({ top: $("thanks").offsetTop - 20, behavior: "smooth" });
+      } catch (err) { $("send").disabled = false; $("sendMsg").textContent = "Saving didn't work (" + err.code + "). Please try again."; }
+    };
+  });
+}
+</script>
+</body>
+</html>

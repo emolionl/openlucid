@@ -430,10 +430,12 @@ function openStall(i){cur=i;const s=STALLS[i],S=stallObjs[i];$("talk").hidden=tr
   if(S.label){h+=resultHTML(i)+shareHTML(i)+'<div class="row"><button class="btn" id="bye" type="button">Walk on</button></div>'}
   else if(!S.shown){h+='<div class="row"><button class="btn gold" id="show" type="button">“Show me the studies.”</button><button class="btn" id="bye" type="button">Walk on</button></div>'}
   else h+=pickHTML();
-  $("stall").innerHTML=h;$("stall").hidden=false;wire()}
+  $("stall").innerHTML=h;$("stall").hidden=false;wire();
+  if(S.label) fetch("/api/verified?item="+encodeURIComponent("dream-market:"+slug(s.n))).then(r=>r.ok?r.json():null).then(v=>{const el=$("vstat");if(!el||!v||!v.reviews||!v.reviews.length)return;
+    const n=v.reviews.find(r=>r.name);el.textContent=n?"Reviewed by "+n.name+(n.date?", "+n.date:""):"Reviewed by an expert";el.style.color="#4fd18b";el.style.borderColor="rgba(79,209,139,.55)";el.style.background="rgba(79,209,139,.12)"}).catch(()=>{})}
 function shareHTML(i){const url=location.origin+location.pathname+"#"+slug(STALLS[i].n);
   return '<div class="share"><span>Link to this stall:</span><code>'+url+'</code><button class="btn" type="button" id="copy">Copy link</button>'+
-    '<p class="src" style="margin:6px 0 0">Did you work on one of these studies, or see a mistake? Tell us: <a href="/questions/">openlucid.nl/questions</a></p></div>'}
+    '<p class="src" style="margin:6px 0 0">Did you work on one of these studies, or see a mistake? <a href="/review/?item='+encodeURIComponent("dream-market:"+slug(STALLS[i].n))+'">Review this stall (sign in with ORCID)</a></p></div>'}
 function keyHTML(){return '<div class="key"><span><i></i>one book = one study</span><span><i style="background:#e0726e"></i>colour = research group</span><span><i class="thin"></i>thin = small or weakly reported</span><span><b style="color:var(--g)">✓</b> found an effect</span><span><b>○</b> found no effect</span><span><b style="color:var(--y)">?</b> unclear</span></div>'}
 let guided=true;
 function counts(s){const groups=new Set(s.books.map(b=>b[0])).size;return {n:s.books.length,groups,yes:s.books.filter(b=>b[2]===0).length,no:s.books.filter(b=>b[2]===1).length,un:s.books.filter(b=>b[2]===2).length,thin:s.books.filter(b=>!b[1]).length}}
@@ -450,7 +452,7 @@ function pickHTML(){const s=STALLS[cur],k=counts(s);
 function cite(d){return d.u?'<a href="https://doi.org/'+d.u+'" target="_blank" rel="noopener">'+d.c+'</a>':d.c}
 function resultHTML(i){const s=STALLS[i],S=stallObjs[i],ok=S.label===s.c;
   let h='<div class="say res '+(ok?'ok':'no')+'"><h3>'+(ok?'Same as the review: ':'The review said: ')+SHORT[s.c].toLowerCase()+', “'+NAME[s.c].toLowerCase()+'”.</h3><p style="margin:0">'+s.why+'</p></div>';
-  h+='<div class="rcard"><div class="rk">Research card</div>'+
+  h+='<div class="rcard"><div class="rk">Research card <span class="nyv" id="vstat">Not yet verified</span></div>'+
      '<p><b>What they tried.</b> '+s.tried+'</p><p><b>What they found.</b> '+s.found+'</p><p><b>What we still don\'t know.</b> '+s.unknown+'</p>'+
      '<p class="src">Based on the summary in Stumbrys et al. (2012), '+s.p+'. We haven\'t read the original studies yet.</p>'+
      '<details><summary>The original studies ('+s.orig.length+')</summary><ul>'+s.orig.map(d=>'<li>'+cite(d)+'</li>').join("")+'</ul></details>'+

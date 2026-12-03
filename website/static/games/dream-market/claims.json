@@ -1,0 +1,774 @@
+{
+ "game": "The Dream Market",
+ "generated": "2026-12-03",
+ "items": [
+  {
+   "item": "dream-market:stall-mild",
+   "title": "MILD",
+   "what": "Set an intention: next time I'm dreaming, I'll remember that I'm dreaming.",
+   "game": "/games/dream-market/#stall-mild",
+   "source": {
+    "citation": "Stumbrys, Erlacher, Schädlich & Schredl (2012), Consciousness and Cognition 21: 1456-1475, pp. 1467, 1471",
+    "doi": "10.1016/j.concog.2012.07.003"
+   },
+   "claims": [
+    {
+     "id": "books",
+     "label": "The studies on the counter",
+     "text": "9 studies from 1 research group: 9 found an effect, 0 found no effect; 9 small or weakly reported."
+    },
+    {
+     "id": "rating",
+     "label": "The rating",
+     "text": "Supported in several studies. It seemed to help in all nine studies, so the review rates it green. But every book is from the same research group."
+    },
+    {
+     "id": "tried",
+     "label": "What they tried",
+     "text": "Nine studies at home, all by LaBerge, Levitan and colleagues, most published in their own newsletter."
+    },
+    {
+     "id": "found",
+     "label": "What they found",
+     "text": "Practising MILD went with more lucid dreams, but the link was weak. It worked best early in the morning, after 30 to 120 minutes awake, and seemed even better combined with light cues."
+    },
+    {
+     "id": "unknown",
+     "label": "What we still don't know",
+     "text": "Whether it holds up in other groups' hands: the reporting scored 2.1 out of 11, and no independent group tested it in the review."
+    }
+   ],
+   "originals": [
+    {
+     "citation": "LaBerge (1988), Lucidity Letter 7(2)",
+     "doi": null
+    },
+    {
+     "citation": "Levitan (1989, 1990a, 1990b, 1991a); Levitan & LaBerge (1994); Levitan, LaBerge & Dole (1992); Edelstein & LaBerge (1992); LaBerge, Phillips & Levitan (1994): NightLight newsletter of the Lucidity Institute (hard to get)",
+     "doi": null
+    }
+   ],
+   "since": [
+    {
+     "citation": "Aspy et al. (2017), NALDIS, Dreaming",
+     "doi": "10.1037/drm0000059"
+    },
+    {
+     "citation": "Aspy (2020), ILDIS, Frontiers in Psychology",
+     "doi": "10.3389/fpsyg.2020.01746"
+    },
+    {
+     "citation": "Erlacher & Stumbrys (2020), sleep-lab study, Frontiers in Psychology",
+     "doi": "10.3389/fpsyg.2020.01383"
+    }
+   ]
+  },
+  {
+   "item": "dream-market:stall-reality-testing",
+   "title": "Reality testing",
+   "what": "Ask yourself during the day whether you're dreaming, and look for things that don't fit.",
+   "game": "/games/dream-market/#stall-reality-testing",
+   "source": {
+    "citation": "Stumbrys, Erlacher, Schädlich & Schredl (2012), Consciousness and Cognition 21: 1456-1475, pp. 1467, 1471",
+    "doi": "10.1016/j.concog.2012.07.003"
+   },
+   "claims": [
+    {
+     "id": "books",
+     "label": "The studies on the counter",
+     "text": "6 studies from 4 research groups: 5 found an effect, 1 found no effect."
+    },
+    {
+     "id": "rating",
+     "label": "The rating",
+     "text": "Supported in several studies. Most of the six studies found more lucid dreams, from four groups, so it's green. One study found no link."
+    },
+    {
+     "id": "tried",
+     "label": "What they tried",
+     "text": "Six field studies, from four research groups."
+    },
+    {
+     "id": "found",
+     "label": "What they found",
+     "text": "Most found more lucid dreams; one found no link. Some studies suggest it works better than autosuggestion, hypnosis or intention. Against MILD, the results go both ways."
+    },
+    {
+     "id": "unknown",
+     "label": "What we still don't know",
+     "text": "All six were field studies, mostly with people who chose to take part, so it's hard to say how well it works for everyone."
+    }
+   ],
+   "originals": [
+    {
+     "citation": "Purcell, Mullington, Moffitt, Hoffmann & Pigeau (1986), Sleep 9(3)",
+     "doi": "10.1093/sleep/9.3.423"
+    },
+    {
+     "citation": "Purcell (1988), doctoral thesis",
+     "doi": null
+    },
+    {
+     "citation": "Malamud (1979), doctoral thesis",
+     "doi": null
+    },
+    {
+     "citation": "Schlag-Gies (1992), diploma thesis",
+     "doi": null
+    },
+    {
+     "citation": "Levitan (1989), NightLight newsletter of the Lucidity Institute (hard to get)",
+     "doi": null
+    },
+    {
+     "citation": "LaBerge (1988), Lucidity Letter 7(2)",
+     "doi": null
+    }
+   ],
+   "since": [
+    {
+     "citation": "Aspy et al. (2017), NALDIS, Dreaming",
+     "doi": "10.1037/drm0000059"
+    }
+   ]
+  },
+  {
+   "item": "dream-market:stall-intention",
+   "title": "Intention",
+   "what": "Imagine being in a dream and recognising it, so you'll recognise the next one.",
+   "game": "/games/dream-market/#stall-intention",
+   "source": {
+    "citation": "Stumbrys, Erlacher, Schädlich & Schredl (2012), Consciousness and Cognition 21: 1456-1475, pp. 1467, 1471",
+    "doi": "10.1016/j.concog.2012.07.003"
+   },
+   "claims": [
+    {
+     "id": "books",
+     "label": "The studies on the counter",
+     "text": "4 studies from 3 research groups: 4 found an effect, 0 found no effect."
+    },
+    {
+     "id": "rating",
+     "label": "The rating",
+     "text": "Supported in several studies. It helped in several studies, so it's green, mostly in the treatment of nightmares."
+    },
+    {
+     "id": "tried",
+     "label": "What they tried",
+     "text": "Four field studies; three of them used it to treat nightmares."
+    },
+    {
+     "id": "found",
+     "label": "What they found",
+     "text": "About half of the nightmare sufferers had lucid dreams within one to three months. In one comparison it worked a bit less well than reality testing."
+    },
+    {
+     "id": "unknown",
+     "label": "What we still don't know",
+     "text": "Most of these studies were about nightmares, with few people, not about inducing lucid dreams as such."
+    }
+   ],
+   "originals": [
+    {
+     "citation": "Zadra & Pihl (1997), Psychotherapy and Psychosomatics 66(1)",
+     "doi": "10.1159/000289106"
+    },
+    {
+     "citation": "Spoormaker, van den Bout & Meijer (2003), Dreaming 13(3)",
+     "doi": "10.1023/A:1025325529560"
+    },
+    {
+     "citation": "Spoormaker & van den Bout (2006), Psychotherapy and Psychosomatics 75(6)",
+     "doi": "10.1159/000095446"
+    },
+    {
+     "citation": "Schlag-Gies (1992), diploma thesis",
+     "doi": null
+    }
+   ],
+   "since": []
+  },
+  {
+   "item": "dream-market:stall-autosuggestion",
+   "title": "Autosuggestion",
+   "what": "Relax before sleep and tell yourself you'll have a lucid dream.",
+   "game": "/games/dream-market/#stall-autosuggestion",
+   "source": {
+    "citation": "Stumbrys, Erlacher, Schädlich & Schredl (2012), Consciousness and Cognition 21: 1456-1475, pp. 1467, 1471",
+    "doi": "10.1016/j.concog.2012.07.003"
+   },
+   "claims": [
+    {
+     "id": "books",
+     "label": "The studies on the counter",
+     "text": "2 studies from 2 research groups: 1 found an effect, 1 found no effect."
+    },
+    {
+     "id": "rating",
+     "label": "The rating",
+     "text": "Promising, needs more studies. Two studies that disagree: promising, needs more studies."
+    },
+    {
+     "id": "tried",
+     "label": "What they tried",
+     "text": "Two studies."
+    },
+    {
+     "id": "found",
+     "label": "What they found",
+     "text": "One found more lucid dreams, the other found no effect. It may be more useful for people who already have lucid dreams often."
+    },
+    {
+     "id": "unknown",
+     "label": "What we still don't know",
+     "text": "Why the two studies disagree."
+    }
+   ],
+   "originals": [
+    {
+     "citation": "Levitan (1989), NightLight newsletter of the Lucidity Institute (hard to get)",
+     "doi": null
+    },
+    {
+     "citation": "Schlag-Gies (1992), diploma thesis",
+     "doi": null
+    }
+   ],
+   "since": []
+  },
+  {
+   "item": "dream-market:stall-tholey-combined-technique",
+   "title": "Tholey's combined technique",
+   "what": "Reality testing, imagining a lucid dream, and suggestion while falling asleep, together.",
+   "game": "/games/dream-market/#stall-tholey-combined-technique",
+   "source": {
+    "citation": "Stumbrys, Erlacher, Schädlich & Schredl (2012), Consciousness and Cognition 21: 1456-1475, pp. 1468, 1470, 1471",
+    "doi": "10.1016/j.concog.2012.07.003"
+   },
+   "claims": [
+    {
+     "id": "books",
+     "label": "The studies on the counter",
+     "text": "2 studies from 2 research groups: 2 found an effect, 0 found no effect."
+    },
+    {
+     "id": "rating",
+     "label": "The rating",
+     "text": "Supported in several studies. Two studies by independent groups, both with fair quality: green, and one of the most promising."
+    },
+    {
+     "id": "tried",
+     "label": "What they tried",
+     "text": "Two field studies by two independent research groups, of moderate quality (15.5 out of 28)."
+    },
+    {
+     "id": "found",
+     "label": "What they found",
+     "text": "Significantly more lucid dreams, especially for people with earlier lucid dreams, but also for beginners compared with a control group."
+    },
+    {
+     "id": "unknown",
+     "label": "What we still don't know",
+     "text": "It's still only two studies."
+    }
+   ],
+   "originals": [
+    {
+     "citation": "Paulsson & Parker (2006), Dreaming 16(1)",
+     "doi": "10.1037/1053-0797.16.1.22"
+    },
+    {
+     "citation": "Zadra, Donderi & Pihl (1992), Dreaming 2(2)",
+     "doi": "10.1037/h0094350"
+    }
+   ],
+   "since": []
+  },
+  {
+   "item": "dream-market:stall-post-hypnotic-suggestion",
+   "title": "Post-hypnotic suggestion",
+   "what": "Under hypnosis, someone suggests you'll have a lucid dream the next night.",
+   "game": "/games/dream-market/#stall-post-hypnotic-suggestion",
+   "source": {
+    "citation": "Stumbrys, Erlacher, Schädlich & Schredl (2012), Consciousness and Cognition 21: 1456-1475, pp. 1468, 1470, 1471",
+    "doi": "10.1016/j.concog.2012.07.003"
+   },
+   "claims": [
+    {
+     "id": "books",
+     "label": "The studies on the counter",
+     "text": "4 studies from 3 research groups: 2 found an effect, 2 found no effect."
+    },
+    {
+     "id": "rating",
+     "label": "The rating",
+     "text": "Promising, needs more studies. A striking first result that the next lab study couldn't repeat: promising, needs more studies."
+    },
+    {
+     "id": "tried",
+     "label": "What they tried",
+     "text": "Two sleep-lab studies and two field studies."
+    },
+    {
+     "id": "found",
+     "label": "What they found",
+     "text": "In one lab study, 14 of 15 easily hypnotised women had a lucid dream in one night, though mostly in non-REM sleep. A second lab study didn't repeat this. In the field, one study saw lucid dreams within nine weeks; another saw no effect in three."
+    },
+    {
+     "id": "unknown",
+     "label": "What we still don't know",
+     "text": "It may depend strongly on how easily someone can be hypnotised."
+    }
+   ],
+   "originals": [
+    {
+     "citation": "Dane (1984), doctoral thesis",
+     "doi": null
+    },
+    {
+     "citation": "Galvin (1993), doctoral thesis",
+     "doi": null
+    },
+    {
+     "citation": "Purcell, Mullington, Moffitt, Hoffmann & Pigeau (1986), Sleep 9(3)",
+     "doi": "10.1093/sleep/9.3.423"
+    }
+   ],
+   "since": []
+  },
+  {
+   "item": "dream-market:stall-alpha-feedback",
+   "title": "Alpha feedback",
+   "what": "Train your brain's alpha rhythm with EEG feedback.",
+   "game": "/games/dream-market/#stall-alpha-feedback",
+   "source": {
+    "citation": "Stumbrys, Erlacher, Schädlich & Schredl (2012), Consciousness and Cognition 21: 1456-1475, pp. 1468, 1470, 1471",
+    "doi": "10.1016/j.concog.2012.07.003"
+   },
+   "claims": [
+    {
+     "id": "books",
+     "label": "The studies on the counter",
+     "text": "1 study from 1 research group: 0 found an effect, 1 found no effect."
+    },
+    {
+     "id": "rating",
+     "label": "The rating",
+     "text": "Not yet confirmed. Tested once, and no effect was found: not yet confirmed."
+    },
+    {
+     "id": "tried",
+     "label": "What they tried",
+     "text": "One study."
+    },
+    {
+     "id": "found",
+     "label": "What they found",
+     "text": "Training had no effect on lucidity, and no effect on alpha during REM sleep."
+    },
+    {
+     "id": "unknown",
+     "label": "What we still don't know",
+     "text": "Whether alpha and lucidity are linked at all is still unclear."
+    }
+   ],
+   "originals": [
+    {
+     "citation": "Ogilvie, Hunt, Tyson, Lucescu & Jeakins (1982), Perceptual and Motor Skills 55(3)",
+     "doi": "10.2466/pms.1982.55.3.795"
+    }
+   ],
+   "since": []
+  },
+  {
+   "item": "dream-market:stall-counting-back-into-a-dream",
+   "title": "Counting back into a dream",
+   "what": "Wake from a dream, lie still, and count while falling asleep again.",
+   "game": "/games/dream-market/#stall-counting-back-into-a-dream",
+   "source": {
+    "citation": "Stumbrys, Erlacher, Schädlich & Schredl (2012), Consciousness and Cognition 21: 1456-1475, pp. 1468, 1470, 1471",
+    "doi": "10.1016/j.concog.2012.07.003"
+   },
+   "claims": [
+    {
+     "id": "books",
+     "label": "The studies on the counter",
+     "text": "1 study from 1 research group: 1 found an effect, 0 found no effect; 1 small or weakly reported."
+    },
+    {
+     "id": "rating",
+     "label": "The rating",
+     "text": "Promising, needs more studies. A good success rate in one small study: promising, needs more studies."
+    },
+    {
+     "id": "tried",
+     "label": "What they tried",
+     "text": "One study, of low quality."
+    },
+    {
+     "id": "found",
+     "label": "What they found",
+     "text": "43 of 191 attempts (23%) led to a lucid dream. Counting worked a little better than focusing on the body, but people counting more often didn't fall asleep again."
+    },
+    {
+     "id": "unknown",
+     "label": "What we still don't know",
+     "text": "Whether it works again in a better study."
+    }
+   ],
+   "originals": [
+    {
+     "citation": "Levitan (1991b), NightLight newsletter of the Lucidity Institute (hard to get)",
+     "doi": null
+    }
+   ],
+   "since": []
+  },
+  {
+   "item": "dream-market:stall-light-cues-during-rem",
+   "title": "Light cues during REM",
+   "what": "A mask flashes light on your eyelids during REM sleep.",
+   "game": "/games/dream-market/#stall-light-cues-during-rem",
+   "source": {
+    "citation": "Stumbrys, Erlacher, Schädlich & Schredl (2012), Consciousness and Cognition 21: 1456-1475, pp. 1468, 1470, 1471",
+    "doi": "10.1016/j.concog.2012.07.003"
+   },
+   "claims": [
+    {
+     "id": "books",
+     "label": "The studies on the counter",
+     "text": "4 studies from 1 research group: 4 found an effect, 0 found no effect; 3 small or weakly reported; the group that ran them developed the device."
+    },
+    {
+     "id": "rating",
+     "label": "The rating",
+     "text": "Supported in several studies. It worked in several studies, so it's green. All four come from the group that developed the masks, which is why independent tests matter."
+    },
+    {
+     "id": "tried",
+     "label": "What they tried",
+     "text": "One lab study and three field studies with the DreamLight, DreamLink and NovaDreamer masks. One was of fair quality, three rather poor."
+    },
+    {
+     "id": "found",
+     "label": "What they found",
+     "text": "The light can show up in the dream and make people lucid. Alone it seemed slightly weaker than MILD; together they looked more promising."
+    },
+    {
+     "id": "unknown",
+     "label": "What we still don't know",
+     "text": "All results are from the group that developed the devices, so unsuccessful trials may never have been published."
+    }
+   ],
+   "originals": [
+    {
+     "citation": "LaBerge & Levitan (1995), Dreaming 5(3)",
+     "doi": "10.1037/h0094432"
+    },
+    {
+     "citation": "LaBerge, Levitan, Rich & Dement (1988), Sleep Research abstract",
+     "doi": null
+    },
+    {
+     "citation": "LaBerge (1988), Lucidity Letter 7(2)",
+     "doi": null
+    },
+    {
+     "citation": "Levitan & LaBerge (1994), NightLight newsletter of the Lucidity Institute (hard to get)",
+     "doi": null
+    }
+   ],
+   "since": [
+    {
+     "citation": "Jalal et al. (2019), are portable devices reliable?, Frontiers in Neuroscience",
+     "doi": "10.3389/fnins.2019.00428"
+    }
+   ]
+  },
+  {
+   "item": "dream-market:stall-sound-cues-during-rem",
+   "title": "Sound cues during REM",
+   "what": "A voice or a tone is played during REM sleep.",
+   "game": "/games/dream-market/#stall-sound-cues-during-rem",
+   "source": {
+    "citation": "Stumbrys, Erlacher, Schädlich & Schredl (2012), Consciousness and Cognition 21: 1456-1475, pp. 1469, 1470, 1471",
+    "doi": "10.1016/j.concog.2012.07.003"
+   },
+   "claims": [
+    {
+     "id": "books",
+     "label": "The studies on the counter",
+     "text": "4 studies from 4 research groups: 1 found an effect, 0 found no effect, 3 unclear; 4 small or weakly reported."
+    },
+    {
+     "id": "rating",
+     "label": "The rating",
+     "text": "Promising, needs more studies. Some signs that it helps, but the results aren't conclusive: promising, needs more studies."
+    },
+    {
+     "id": "tried",
+     "label": "What they tried",
+     "text": "Three sleep-lab studies and one field study, of low average quality."
+    },
+    {
+     "id": "found",
+     "label": "What they found",
+     "text": "Some signs it helps, not conclusive. A voice and a tone did equally well; a sound that slowly gets louder seemed better than a steady one."
+    },
+    {
+     "id": "unknown",
+     "label": "What we still don't know",
+     "text": "Whether it works reliably, and when in REM sleep to play it."
+    }
+   ],
+   "originals": [
+    {
+     "citation": "Kueny (1985), doctoral thesis",
+     "doi": null
+    },
+    {
+     "citation": "LaBerge, Owens, Nagel & Dement (1981), Sleep Research abstract",
+     "doi": null
+    },
+    {
+     "citation": "Ogilvie et al. (1983)",
+     "doi": null
+    },
+    {
+     "citation": "Reis (1989), Bewusst Sein, in German",
+     "doi": null
+    }
+   ],
+   "since": []
+  },
+  {
+   "item": "dream-market:stall-vibration",
+   "title": "Vibration",
+   "what": "A vibrating cue on the body during REM sleep.",
+   "game": "/games/dream-market/#stall-vibration",
+   "source": {
+    "citation": "Stumbrys, Erlacher, Schädlich & Schredl (2012), Consciousness and Cognition 21: 1456-1475, pp. 1469, 1471",
+    "doi": "10.1016/j.concog.2012.07.003"
+   },
+   "claims": [
+    {
+     "id": "books",
+     "label": "The studies on the counter",
+     "text": "1 study from 1 research group: 0 found an effect, 0 found no effect, 1 unclear; 1 small or weakly reported."
+    },
+    {
+     "id": "rating",
+     "label": "The rating",
+     "text": "Promising, needs more studies. One study with some lucid dreams, but mixed with other methods: needs more studies."
+    },
+    {
+     "id": "tried",
+     "label": "What they tried",
+     "text": "One field study, combined with reflection and sometimes with sound."
+    },
+    {
+     "id": "found",
+     "label": "What they found",
+     "text": "Some lucid dreams."
+    },
+    {
+     "id": "unknown",
+     "label": "What we still don't know",
+     "text": "What the vibration did on its own: too many conditions were mixed."
+    }
+   ],
+   "originals": [
+    {
+     "citation": "Reis (1989), Bewusst Sein, in German",
+     "doi": null
+    }
+   ],
+   "since": []
+  },
+  {
+   "item": "dream-market:stall-electric-pulse-on-the-wrist",
+   "title": "Electric pulse on the wrist",
+   "what": "A small electric pulse on the wrist during REM sleep.",
+   "game": "/games/dream-market/#stall-electric-pulse-on-the-wrist",
+   "source": {
+    "citation": "Stumbrys, Erlacher, Schädlich & Schredl (2012), Consciousness and Cognition 21: 1456-1475, pp. 1469, 1470, 1471",
+    "doi": "10.1016/j.concog.2012.07.003"
+   },
+   "claims": [
+    {
+     "id": "books",
+     "label": "The studies on the counter",
+     "text": "1 study from 1 research group: 1 found an effect, 0 found no effect; 1 small or weakly reported; the group that ran them developed the device."
+    },
+    {
+     "id": "rating",
+     "label": "The rating",
+     "text": "Promising, needs more studies. One study with a good result, by the group that built the machine: promising, needs more studies."
+    },
+    {
+     "id": "tried",
+     "label": "What they tried",
+     "text": "One sleep-lab study: twelve people, one night each."
+    },
+    {
+     "id": "found",
+     "label": "What they found",
+     "text": "Six became lucid because of the pulse; two more became lucid but woke up at the signal."
+    },
+    {
+     "id": "unknown",
+     "label": "What we still don't know",
+     "text": "Whether others can repeat it: another researcher reported little success with the same machine."
+    }
+   ],
+   "originals": [
+    {
+     "citation": "Hearne (1983), Journal of Mental Imagery 7(1)",
+     "doi": null
+    }
+   ],
+   "since": []
+  },
+  {
+   "item": "dream-market:stall-rocking-in-a-hammock",
+   "title": "Rocking in a hammock",
+   "what": "Gentle rocking while you sleep in a hammock.",
+   "game": "/games/dream-market/#stall-rocking-in-a-hammock",
+   "source": {
+    "citation": "Stumbrys, Erlacher, Schädlich & Schredl (2012), Consciousness and Cognition 21: 1456-1475, pp. 1469, 1470, 1471",
+    "doi": "10.1016/j.concog.2012.07.003"
+   },
+   "claims": [
+    {
+     "id": "books",
+     "label": "The studies on the counter",
+     "text": "1 study from 1 research group: 0 found an effect, 0 found no effect, 1 unclear."
+    },
+    {
+     "id": "rating",
+     "label": "The rating",
+     "text": "Promising, needs more studies. One study with some signs: promising, needs more studies."
+    },
+    {
+     "id": "tried",
+     "label": "What they tried",
+     "text": "One study, in a hammock, of fair quality."
+    },
+    {
+     "id": "found",
+     "label": "What they found",
+     "text": "Some signs of more self-reflection in dreams, not conclusive."
+    },
+    {
+     "id": "unknown",
+     "label": "What we still don't know",
+     "text": "Whether rocking really leads to lucid dreams."
+    }
+   ],
+   "originals": [
+    {
+     "citation": "Leslie & Ogilvie (1996), Dreaming 6(1)",
+     "doi": "10.1037/h0094442"
+    }
+   ],
+   "since": []
+  },
+  {
+   "item": "dream-market:stall-water-on-the-skin",
+   "title": "Water on the skin",
+   "what": "A splash of water during REM sleep.",
+   "game": "/games/dream-market/#stall-water-on-the-skin",
+   "source": {
+    "citation": "Stumbrys, Erlacher, Schädlich & Schredl (2012), Consciousness and Cognition 21: 1456-1475, pp. 1470, 1471",
+    "doi": "10.1016/j.concog.2012.07.003"
+   },
+   "claims": [
+    {
+     "id": "books",
+     "label": "The studies on the counter",
+     "text": "1 study from 1 research group: 0 found an effect, 1 found no effect."
+    },
+    {
+     "id": "rating",
+     "label": "The rating",
+     "text": "Not yet confirmed. Tested once without success: not yet confirmed."
+    },
+    {
+     "id": "tried",
+     "label": "What they tried",
+     "text": "One study."
+    },
+    {
+     "id": "found",
+     "label": "What they found",
+     "text": "No success; the review rates it red."
+    },
+    {
+     "id": "unknown",
+     "label": "What we still don't know",
+     "text": "Whether water can trigger lucid dreams at all is very unclear."
+    }
+   ],
+   "originals": [
+    {
+     "citation": "Hearne (1983), Journal of Mental Imagery 7(1)",
+     "doi": null
+    }
+   ],
+   "since": []
+  },
+  {
+   "item": "dream-market:stall-wake-up-back-to-bed",
+   "title": "Wake up, back to bed",
+   "what": "Wake up 30 to 120 minutes early, stay awake a while, go back to sleep.",
+   "game": "/games/dream-market/#stall-wake-up-back-to-bed",
+   "source": {
+    "citation": "Stumbrys, Erlacher, Schädlich & Schredl (2012), Consciousness and Cognition 21: 1456-1475, pp. 1467, 1470, 1471",
+    "doi": "10.1016/j.concog.2012.07.003"
+   },
+   "claims": [
+    {
+     "id": "books",
+     "label": "The studies on the counter",
+     "text": "5 studies from 1 research group: 5 found an effect, 0 found no effect; 5 small or weakly reported."
+    },
+    {
+     "id": "rating",
+     "label": "The rating",
+     "text": "Supported in several studies. It helped in several studies, so it's green, but only ever together with MILD."
+    },
+    {
+     "id": "tried",
+     "label": "What they tried",
+     "text": "Several studies, all by the MILD group, and always together with MILD."
+    },
+    {
+     "id": "found",
+     "label": "What they found",
+     "text": "Naps after 30 to 120 minutes awake in the early morning gave more lucid dreams than the night before. Shorter or longer breaks seemed less useful."
+    },
+    {
+     "id": "unknown",
+     "label": "What we still don't know",
+     "text": "How well it works on its own: in the review it was never tested without MILD."
+    }
+   ],
+   "originals": [
+    {
+     "citation": "Edelstein & LaBerge (1992); LaBerge, Phillips & Levitan (1994); Levitan (1990a, 1991a); Levitan, LaBerge & Dole (1992): NightLight newsletter of the Lucidity Institute (hard to get)",
+     "doi": null
+    }
+   ],
+   "since": [
+    {
+     "citation": "Erlacher & Stumbrys (2020), sleep-lab study, Frontiers in Psychology",
+     "doi": "10.3389/fpsyg.2020.01383"
+    },
+    {
+     "citation": "Aspy (2020), ILDIS, Frontiers in Psychology",
+     "doi": "10.3389/fpsyg.2020.01746"
+    }
+   ]
+  }
+ ]
+}

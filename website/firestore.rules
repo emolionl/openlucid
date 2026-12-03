@@ -165,6 +165,18 @@ service cloud.firestore {
         && (!('note' in d) || (d.note is string && d.note.size() <= 2000));
     }
 
+    function validExpertReview(d) {
+      return d.keys().hasAll(['orcid', 'orcidName', 'createdAt', 'verdicts', 'showName', 'status'])
+        && d.keys().hasOnly(['orcid', 'orcidName', 'createdAt', 'verdicts', 'showName', 'status', 'notes'])
+        && d.orcid == request.auth.token.orcid
+        && d.orcidName == request.auth.token.orcidName
+        && d.createdAt == request.time
+        && d.status == 'pending'
+        && d.showName is bool
+        && d.verdicts is map && d.verdicts.size() > 0 && d.verdicts.size() <= 40
+        && (!('notes' in d) || (d.notes is string && d.notes.size() <= 5000));
+    }
+
     function validHumanReview(d) {
       return d.keys().hasAll(['reviewerUid', 'reviewerName', 'createdAt', 'contentHash', 'scope', 'checklist', 'verdicts'])
         && d.keys().hasOnly(['reviewerUid', 'reviewerName', 'createdAt', 'contentHash', 'scope', 'checklist', 'verdicts', 'notes'])
@@ -217,6 +229,22 @@ service cloud.firestore {
           allow get, list: if true;
           allow write: if false;
         }
+      }
+
+      // An outside expert's review of one item (a game stall, for now), signed in with ORCID through
+      // functions/orcid.js. The iD and name come from the ORCID token, never from the form. It starts
+      // as pending; only an admin approves it, and only approved ones are shown (via /api/verified).
+      match /expertReviews/{reviewId} {
+        allow get, list: if isAdmin();
+        allow create: if signedIn()
+          && request.auth.token.orcid is string
+          && request.auth.uid == 'orcid:' + request.auth.token.orcid
+          && contentId.matches('item:[a-z0-9-]{1,40}:[a-z0-9-]{1,80}')
+          && validExpertReview(request.resource.data);
+        allow update: if isAdmin()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'approvedAt', 'approvedBy'])
+          && request.resource.data.status in ['pending', 'approved', 'rejected'];
+        allow delete: if isAdmin();
       }
 
       match /humanReviews/{reviewId} {
