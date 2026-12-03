@@ -62,9 +62,14 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .panel .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
 .panel ol{margin:0 0 12px;padding-left:1.3em}
 .panel li{margin:0 0 6px}
-.introvid{display:flex;gap:14px;align-items:center;margin:4px 0 14px;padding:10px;border:1px solid var(--line);border-radius:16px;background:#0f1530}
-.introvid video{width:118px;aspect-ratio:9/16;border-radius:10px;background:#0a0e1f;flex:0 0 auto}
-.introvid p{margin:0;font-size:.92rem}
+#intro{width:min(980px,calc(100vw - 28px))}
+.introgrid{display:grid;grid-template-columns:minmax(260px,340px) 1fr;gap:26px;align-items:start}
+.introtext{min-width:0}
+.introvid{display:flex;flex-direction:column;gap:8px}
+.introvid iframe{width:100%;aspect-ratio:9/16;border:0;border-radius:16px;background:#0a0e1f;box-shadow:0 0 0 1px var(--line),0 12px 40px rgba(140,152,255,.25)}
+.introvid p{margin:0;font-size:.88rem;text-align:center}
+.introvid,.introvid iframe{min-width:0}
+@media (max-width:760px){.introgrid{grid-template-columns:minmax(0,1fr)}.introvid{width:100%;max-width:280px;margin:0 auto}}
 .kicker{font-family:var(--mono);font-size:.76rem;color:var(--gold);letter-spacing:.08em;text-transform:uppercase;margin-bottom:6px}
 .tag{display:inline-block;font-family:var(--mono);font-size:.72rem;border:1px solid var(--line);border-radius:999px;padding:2px 9px;color:var(--muted);margin:0 6px 6px 0}
 .tag.green{color:var(--good);border-color:rgba(125,211,168,.45)}
@@ -120,11 +125,13 @@ a{color:var(--lav)}
 <!-- intro -->
 <section class="panel" id="intro">
   <div class="kicker">OpenLucid · prototype</div>
-  <h1>Is This a <span>Dream?</span></h1>
+  <div class="introgrid">
   <div class="introvid">
-    <video src="intro.mp4" poster="intro-poster.jpg" controls playsinline preload="none" aria-label="Intro video: a 3 AM call to check what time it is"></video>
-    <p><b>Watch the 20-second intro.</b> I call a friend at 3 AM to ask what time it is. Her clock jumps from 03:12 to 08:61, so I must be dreaming. <span class="muted">Also on <a href="https://youtube.com/shorts/thMRHJyPrSs" target="_blank" rel="noopener">YouTube</a>. Mia is fictional.</span></p>
+    <iframe src="https://www.youtube-nocookie.com/embed/thMRHJyPrSs?rel=0&amp;modestbranding=1&amp;playsinline=1" title="Is this a dream? A 3 AM lucid dream reality check" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+    <p class="muted">▶ Watch first: a 3 AM call to check the time. Mia is fictional.</p>
   </div>
+  <div class="introtext">
+  <h1>Is This a <span>Dream?</span></h1>
   <p>In a dream, almost everything feels normal. That's why you don't notice it. Lucid dreamers train one habit while awake: stop, check, and ask <i>am I dreaming right now?</i></p>
   <p>You'll wake up in five places. Some are dreams, some are real. Check things the way lucid dreamers do:</p>
   <ol>
@@ -135,6 +142,7 @@ a{color:var(--lav)}
   <p class="muted">Not every room is a dream. Calling a real room a dream counts as a mistake, just like missing a dream.</p>
   <div class="row"><button class="btn gold" id="startBtn" type="button">Start the first night</button></div>
   <p class="muted" style="margin-top:12px">Prototype · Not yet verified. The places and people are fictional; what's real is explained at the end.</p>
+  </div></div>
 </section>
 
 <!-- close-up -->
