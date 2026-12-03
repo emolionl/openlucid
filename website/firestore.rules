@@ -273,6 +273,11 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
+    // Admins list every expert review at once in the console (a collection-group query).
+    match /{path=**}/expertReviews/{reviewId} {
+      allow get, list: if isAdmin();
+    }
+
     // Everything else stays closed.
     match /{document=**} {
       allow read, write: if false;

@@ -18,6 +18,7 @@ const routes = [
   { path: "/pages/review/:ref(.*)", name: "page-review", component: () => import("./views/ReviewDocument.vue"), meta: { roles: [...STAFF, "reviewer"] } },
   { path: "/documents/new", name: "document-new", component: () => import("./views/DocumentEditor.vue"), meta: { roles: STAFF } },
   { path: "/documents/:id/edit", name: "document-edit", component: () => import("./views/DocumentEditor.vue"), meta: { roles: STAFF } },
+  { path: "/expert-reviews", name: "expert-reviews", component: () => import("./views/ExpertReviews.vue"), meta: { roles: ["admin"] } },
   { path: "/mine", name: "mine", component: () => import("./views/MyAnswers.vue") },
   // Reviewers start at Documents (Overview is for staff only); everyone else at Overview.
   { path: "/:rest(.*)*", name: "home", redirect: () => ({ name: session.role === "reviewer" ? "documents" : "overview" }) },
