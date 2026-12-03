@@ -10,6 +10,9 @@ tracks:
       - label: "Hardware reality check (Muse S electrode contact, DIY EOG options)"
         status: done
         link: "/journey/2026-11-02-day-04c-contact-check-before-the-first-night/"
+      - label: "A second device: Traumschreiber TS2607 ordered (adhesive electrodes, eye movements in two directions, chin EMG, raw EDF)"
+        status: active
+        link: "/journey/2026-12-01-day-10-ordering-the-traumschreiber/"
       - label: "Recording and validating real nights at home"
         status: active
         link: "/research/reading-a-sleep-trace-real-event-or-artifact/"
@@ -41,6 +44,9 @@ tracks:
     link: "https://github.com/emolionl/openlucid#roadmap"
     linkLabel: "See the full roadmap"
     items:
+      - label: "Reading EEG in the browser: EDF files, sampling, frequency bands and the spectrum (Labs 8a and 9a)"
+        status: done
+        link: "/labs/from-electrode-to-bytes/"
       - label: "Sleep staging with YASA"
         status: planned
       - label: "Live staging and the \"stable REM\" rule"
@@ -71,5 +77,12 @@ tracks:
       - label: "Neuroscience course skeleton — asking the field what to teach first"
         status: active
         link: "/course/"
-      - label: "Expert feedback widget on every page — so anyone who knows the field can flag what's wrong in a chapter or research note"
-        status: planned
+      - label: "Learning games: Brain Atlas, The Last Night, Is This a Dream?, The Dream Market (prototypes)"
+        status: done
+        link: "/games/"
+      - label: "A 20-second video for every game — the first one is a 3 AM phone call"
+        status: active
+        link: "/journey/2026-12-03-day-11-is-this-a-dream/"
+      - label: "Researchers check our summaries: ORCID sign-in, live for The Dream Market; pages and the Hall of Fame next"
+        status: active
+        link: "/journey/2026-12-03-day-12-the-dream-market/"
