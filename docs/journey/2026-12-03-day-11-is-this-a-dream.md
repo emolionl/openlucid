@@ -1,6 +1,6 @@
 ---
 title: "Day 11: Is This a Dream?, a game and a 3 AM phone call"
-date: 2026-12-03T20:00:00+01:00
+date: 2026-12-03T12:00:00+01:00
 description: "From reading a review of 35 lucid-dream studies to a small reality-check game in OpenLucid's own colours, a low-poly version of me, and a 20-second video with a joke in it."
 weight: 18
 outcome: "Built: the game Is This a Dream?, a low-poly avatar of me, and a 20-second explainer video. Read: Stumbrys et al. (2012) and Roskams & Popović (2016)"
