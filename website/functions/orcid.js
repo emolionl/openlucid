@@ -79,7 +79,15 @@ async function verified(req, res) {
     Object.values(r.verdicts || {}).forEach((v) => { if (v && counts[v.v] !== undefined) counts[v.v]++; });
     return { name: r.showName ? r.orcidName : null, orcid: r.showName ? r.orcid : null, date: r.approvedAt ? r.approvedAt.toDate().toISOString().slice(0, 10) : null, counts };
   });
-  res.set("Cache-Control", "public, max-age=300").json({ item, reviews });
+  // One label for the whole item: a change request wins; otherwise "verified" needs at least one
+  // sentence marked correct. Reviews that only say "can't judge" don't change the label.
+  const change = reviews.filter((r) => r.counts.change > 0);
+  const ok = reviews.filter((r) => r.counts.correct > 0 && r.counts.change === 0);
+  const named = ok.find((r) => r.name);
+  const label = change.length ? { state: "change", text: "An expert asked for a change" }
+    : ok.length ? { state: "verified", text: (named ? "Reviewed by " + named.name + (named.date ? ", " + named.date : "") : "Reviewed by an expert") + (ok.length > 1 ? " (+" + (ok.length - 1) + " more)" : "") }
+    : { state: "none", text: "Not yet verified" };
+  res.set("Cache-Control", "public, max-age=300").json({ item, label, reviews });
 }
 
 module.exports = { start, callback, verified, safeReturn };

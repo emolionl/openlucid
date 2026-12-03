@@ -133,7 +133,7 @@ async function showItem(it) {
       <label><input type="radio" name="v-${c.id}" value="cantjudge">I can't judge this</label></div>
     <textarea name="n-${c.id}" maxlength="1500" placeholder="What should it say? (optional)"></textarea></div>`).join("");
   try { const v = await fetch("/api/verified?item=" + encodeURIComponent(it.item)).then((r) => r.json());
-    if (v.reviews && v.reviews.length) { const named = v.reviews.find((r) => r.name); $("status").textContent = named ? "Reviewed by " + named.name : "Reviewed by an expert"; $("status").style.color = "#4fd18b"; }
+    if (v.label && v.label.state !== "none") { $("status").textContent = v.label.text; $("status").style.color = v.label.state === "verified" ? "#4fd18b" : "#f0c468"; }
   } catch (e) {}
 
   // Back from ORCID: #orcidToken=... or #orcidError=...

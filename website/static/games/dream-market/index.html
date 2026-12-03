@@ -431,8 +431,9 @@ function openStall(i){cur=i;const s=STALLS[i],S=stallObjs[i];$("talk").hidden=tr
   else if(!S.shown){h+='<div class="row"><button class="btn gold" id="show" type="button">“Show me the studies.”</button><button class="btn" id="bye" type="button">Walk on</button></div>'}
   else h+=pickHTML();
   $("stall").innerHTML=h;$("stall").hidden=false;wire();
-  if(S.label) fetch("/api/verified?item="+encodeURIComponent("dream-market:"+slug(s.n))).then(r=>r.ok?r.json():null).then(v=>{const el=$("vstat");if(!el||!v||!v.reviews||!v.reviews.length)return;
-    const n=v.reviews.find(r=>r.name);el.textContent=n?"Reviewed by "+n.name+(n.date?", "+n.date:""):"Reviewed by an expert";el.style.color="#4fd18b";el.style.borderColor="rgba(79,209,139,.55)";el.style.background="rgba(79,209,139,.12)"}).catch(()=>{})}
+  if(S.label) fetch("/api/verified?item="+encodeURIComponent("dream-market:"+slug(s.n))).then(r=>r.ok?r.json():null).then(v=>{const el=$("vstat");if(!el||!v||!v.label||v.label.state==="none")return;
+    const c=v.label.state==="verified"?["#4fd18b","rgba(79,209,139,.55)","rgba(79,209,139,.12)"]:["#f0c468","rgba(240,196,104,.55)","rgba(240,196,104,.12)"];
+    el.textContent=v.label.text;el.style.color=c[0];el.style.borderColor=c[1];el.style.background=c[2]}).catch(()=>{})}
 function shareHTML(i){const url=location.origin+location.pathname+"#"+slug(STALLS[i].n);
   return '<div class="share"><span>Link to this stall:</span><code>'+url+'</code><button class="btn" type="button" id="copy">Copy link</button>'+
     '<p class="src" style="margin:6px 0 0">Did you work on one of these studies, or see a mistake? <a href="/review/?item='+encodeURIComponent("dream-market:"+slug(STALLS[i].n))+'">Review this stall (sign in with ORCID)</a></p></div>'}
