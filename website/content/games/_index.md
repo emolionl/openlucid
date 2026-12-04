@@ -29,6 +29,12 @@ Five nights, five places: some are dreams, some are real. Check reality the way 
 
 A night market full of ways to have a lucid dream: flashing masks, hypnosis, hammocks, alarm clocks. Walk up to each stall and ask to see the studies: they land on the counter as books, one per study, coloured by research group, marked ✓ when a study found an effect. Then decide how strong the evidence is so far: supported, promising, or not yet confirmed, the way a 2012 review of 35 studies did (Stumbrys et al.). Each stall has a research card and its own link to share.
 
+### [Sleep Gear Lab →](/games/gear-lab/) (prototype)
+
+[![Sleep Gear Lab: a low-poly head with the Traumschreiber on the forehead, electrodes on the cheekbone and chin, and three live signal traces](/games/gear-lab-preview.jpg)](/games/gear-lab/)
+
+A mission with a real open-source sleep EEG device, the Traumschreiber TS2607: put the SD card in, read the battery from the LED, charge it (never while measuring), clean the skin, stick on five electrodes, check the eye and chin signals, then switch off the light. When the sleeper becomes lucid in REM, send left-right-left-right from inside the dream. In the morning, get the night off the card. Every step follows the maker's own tutorial; the signals are simulated. Afterwards, take the device apart in the lab.
+
 ### Why these games work the way they do
 
 The trace-reading challenge above went through a real redesign before it taught anything worth teaching. [Designing a game that actually teaches something](/research/game-design-and-engagement/) is the discussion behind that: fast feedback loops, physical hands-on building, and what a 2003 cell-biology PhD found about the two.

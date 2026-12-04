@@ -6,6 +6,7 @@
   var GAMES = [
     { url: "/games/is-this-a-dream/", name: "Is This a Dream?", line: "Check reality like a lucid dreamer", img: "/games/is-this-a-dream-preview.jpg" },
     { url: "/games/dream-market/", name: "The Dream Market", line: "How strong is the evidence for each trick?", img: "/games/dream-market-preview.jpg" },
+    { url: "/games/gear-lab/", name: "Sleep Gear Lab", line: "Your first night with a sleep EEG device", img: "/games/gear-lab-preview.jpg" },
     { url: "/games/the-last-night/", name: "The Last Night", line: "One night in a sleep lab, five acts", img: "/games/the-last-night-preview.jpg" },
     { url: "/games/brain-atlas/", name: "Brain Atlas", line: "Drive across a 3D brain", img: "/games/brain-atlas-preview.gif" }
   ];
